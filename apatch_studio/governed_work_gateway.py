@@ -13,6 +13,7 @@ from threading import RLock
 
 from pydantic import BaseModel, ConfigDict, Field
 from apatch.trust_identity import workspace_identity_scope
+from apatch_studio.managed_trust import binding_keys, verified_successor
 
 
 ROUND_TRIP_SYNC_ROUNDS = 2
@@ -267,7 +268,7 @@ class APatchGovernedWorkGateway:
                 raise GovernedWorkGatewayError("this task requires its agreed exact contract", code="exact_contract_required")
             raise GovernedWorkGatewayError("current canonical acknowledgement rejected")
         result = self._work_item_acceptance.store_binding(str(self.workspace), binding=reply,
-            acceptance=exact_acceptance, change=exact_change, trusted_keys=config["binding_authority_keys"])
+            acceptance=exact_acceptance, change=exact_change, trusted_keys=binding_keys(self.workspace, config, reply))
         return result["binding"]
 
     def _confirmed_source(self, change, acceptance, config):
@@ -277,16 +278,17 @@ class APatchGovernedWorkGateway:
         )
 
         root = str(self.workspace)
-        def current():
+        def current(*, acknowledged=False):
             self._workspace_key_provider()
-            if self._delivery.load_config(root) != config:
+            active = self._delivery.load_config(root)
+            if active != config and not (acknowledged and verified_successor(root, config, active)):
                 raise GovernedWorkGatewayError("The selected Cowork connection changed")
 
         current()
         work_item = self.refresh_canonical_binding(change, acceptance)
         def same_performer(document):
             source = self._domain.validate_project_source_binding(
-                document, change=change, trusted_authority_keys=config["binding_authority_keys"],
+                document, change=change, trusted_authority_keys=binding_keys(root, config, document),
             )
             if source["actor_ref"] != work_item["actor_ref"]:
                 raise GovernedWorkGatewayError("Source and work item identify different performers")
@@ -303,7 +305,7 @@ class APatchGovernedWorkGateway:
             )
             if result.get("ok") is not True:
                 raise GovernedWorkGatewayError("The project source was not acknowledged")
-            current()
+            current(acknowledged=True)
             source = acknowledged_source(root, queued, config)
             same_performer(source)
             return source
@@ -359,11 +361,18 @@ class APatchGovernedWorkGateway:
             "service_request_key_id": config["service_request_key_id"],
         }, provider
 
-    def _require_publication_context(self, expected):
+    def _require_publication_context(self, expected, *, acknowledged_config=None):
         try:
             current, provider = self._publication_context()
             if current != expected:
-                raise ValueError("publication context changed")
+                if (acknowledged_config is None
+                        or current != dict(expected, connection_generation=current["connection_generation"])
+                        or self._domain.value_hash(acknowledged_config) != expected["connection_generation"]):
+                    raise ValueError("publication context changed")
+                active = self._delivery.load_config(str(self.workspace))
+                if (self._domain.value_hash(active) != current["connection_generation"]
+                        or not verified_successor(self.workspace, acknowledged_config, active)):
+                    raise ValueError("unverified connection change")
             return provider
         except (GovernedWorkGatewayError, OSError, ValueError):
             self._publication_selection = None
@@ -448,13 +457,15 @@ class APatchGovernedWorkGateway:
             delivery = published["delivery"]
             entry_id = delivery["entry_id"]
             request_hash = delivery["request_hash"]
+            sending_config = self._delivery.load_config(str(self.workspace))
             synchronized = self._deliver_selected_evidence(
                 selected=selected, context=context, provider=provider,
                 entry_id=entry_id, request_hash=request_hash,
             )
             # A late result from an old account/workspace cannot become success
             # for the new one. Keep the immutable queued/ACK history intact.
-            self._require_publication_context(context)
+            self._require_publication_context(context, acknowledged_config=(
+                sending_config if synchronized.get("delivered") == 1 else None))
             selected_errors = [error["code"] for error in synchronized.get("errors", [])
                 if error.get("entry_id") == entry_id and isinstance(error.get("code"), str)]
             if synchronized.get("delivered") == 1 and not selected_errors:

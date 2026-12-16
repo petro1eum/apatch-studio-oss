@@ -9,7 +9,7 @@ import os
 import re
 import unicodedata
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Self
@@ -20,6 +20,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from apatch_studio.managed_trust import rotated_profile
 from apatch_studio.governed_work_gateway import (
     APatchGovernedWorkGateway,
     GovernedWorkGateway,
@@ -269,6 +270,17 @@ class ExecutionIntentTrust:
 
     keys: Mapping[str, Ed25519PublicKey]
     origins: frozenset[str]
+    _source: Path | None = field(default=None, repr=False, compare=False)
+
+    def key_for(self, key_id: str) -> Ed25519PublicKey | None:
+        if key_id in self.keys:
+            return self.keys[key_id]
+        document = rotated_profile(self._source, key_id)
+        if document is not None:
+            current = self.from_document(document)
+            if current.origins == self.origins and self.keys.keys() <= current.keys.keys():
+                return current.keys.get(key_id)
+        return None
 
     @classmethod
     def empty(cls) -> "ExecutionIntentTrust":
@@ -314,7 +326,8 @@ class ExecutionIntentTrust:
             document = json.loads(source.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise ValueError("execution-intent trust file is invalid") from exc
-        return cls.from_document(document)
+        trusted = cls.from_document(document)
+        return cls(trusted.keys, trusted.origins, source)
 
 
 class ExecutionIntentManager:
@@ -378,7 +391,7 @@ class ExecutionIntentManager:
         canonical_unsigned = _canonical_json(unsigned)
         document_hash = _sha256(canonical_unsigned)
         envelope_hash = _sha256(raw)
-        public_key = self.trust.keys.get(envelope.signature.key_id)
+        public_key = self.trust.key_for(envelope.signature.key_id)
         if public_key is None:
             raise ExecutionIntentError(
                 "execution-intent authority is not trusted",

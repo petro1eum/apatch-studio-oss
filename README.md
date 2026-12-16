@@ -59,6 +59,24 @@ entitlement service, fleet management, hosted database, cloud source storage or
 remote arbitrary-execution endpoint. Those collaboration capabilities belong to
 TrustChain Cowork and its hosted services. Their absence never disables local work.
 
+## Cowork signing key rotation
+
+Studio supports an optional, separately installed macOS user agent that verifies
+Platform certificates against a pinned root and updates enrolled public keys.
+The agent owns the profiles and keeps the previous public keys for historical
+verification. Studio uses the agent's private status file under
+`~/.local/share/apatch/platform-trust` to check the exact profile path, content
+digest, signer role and verification time before loading a new key. Profiles
+provided in memory and unenrolled files keep their original trust settings.
+
+When a reply arrives with a new signer, Studio can request a check through the
+local marker file and wait up to six seconds. The original signed reply goes
+through the same native verifier. Studio never resends evidence during this
+check. If verification fails, the request remains pending. Changes between
+preview and confirmation require a new preview. A completed request can retain
+its acknowledgement across a verified key addition for the same workspace,
+client and signer. Inbox imports still require local confirmation to run.
+
 ## Documentation
 
 - [Getting started](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/GETTING-STARTED.md)

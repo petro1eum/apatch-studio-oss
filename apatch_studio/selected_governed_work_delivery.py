@@ -16,6 +16,7 @@ from apatch import governed_work as G
 from apatch import governed_work_delivery as D
 from apatch import governed_work_mcp as M
 from apatch import governed_work_transport as T
+from apatch_studio.managed_trust import binding_keys
 
 
 class SelectedDeliveryError(RuntimeError):
@@ -116,8 +117,9 @@ def _cached_ack(root, path, entry, config):
         if ack['resource_id'] != bundle['bundle_id'] or ack['resource_hash'] != G.document_hash(bundle):
             raise ValueError('selected cached evidence ACK changed')
     else:
-        binding = G.validate_project_source_binding(G.load_project_source_binding(root, ack['resource_id']),
-            change=entry['payload']['change'], trusted_authority_keys=config['binding_authority_keys'])
+        source = G.load_project_source_binding(root, ack['resource_id'])
+        binding = G.validate_project_source_binding(source,
+            change=entry['payload']['change'], trusted_authority_keys=binding_keys(root, config, source))
         if G.document_hash(binding) != ack['resource_hash']:
             raise ValueError('selected cached source ACK changed')
     return ack
@@ -210,8 +212,9 @@ def dispatch_selected(target_dir, *, entry_id, request_hash, key_provider,
     if response_guard:
         response_guard(reply)
     try:
-        ack = (D._ack_source_binding(root,entry,reply,trusted_authority_keys=config['binding_authority_keys'])
-            if entry['command'] == 'source_binding' else D._ack_evidence(entry,reply,trusted_authority_keys=config['binding_authority_keys']))
+        pins = binding_keys(root, config, reply)
+        ack = (D._ack_source_binding(root,entry,reply,trusted_authority_keys=pins)
+            if entry['command'] == 'source_binding' else D._ack_evidence(entry,reply,trusted_authority_keys=pins))
         G._atomic_json(D._ack_path(path),ack)
         return {'ok':True,'status':'acknowledged','delivered':1,'pending':0,'errors':[]}
     except G.GovernedWorkError:
