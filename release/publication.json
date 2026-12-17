@@ -1,8 +1,8 @@
 {
   "schema": "apatch.studio.oss-publication.v1",
   "version": "0.1.8",
-  "source_commit": "fe81f88607667ff3bb6d0d4ab0d546a24f05fdd8",
-  "public_candidate_commit": "fe81f88607667ff3bb6d0d4ab0d546a24f05fdd8",
+  "source_commit": "a020c6a440b8d3248a744056216294625bb55807",
+  "public_candidate_commit": "a020c6a440b8d3248a744056216294625bb55807",
   "artifacts": [
     {
       "filename": "apatch_studio-0.1.8-py3-none-any.whl",
@@ -37,8 +37,8 @@
   ],
   "staging_core": {
     "version": "0.8.56",
-    "source_commit": "5671c40fabc8dd812735b9eb05d9047ee75bc041",
-    "wheel_sha256": "65962b816d21c189897c219da5b6448b4b33ec8748920f1b58ae8f2e0e62edbb"
+    "source_commit": "6d258840ebffc35bc85c9251a888c25d940a68c2",
+    "wheel_sha256": "f2142d3f7d7820b8e5b99300a5e9088fa6daae50666d93d8d678dccd8f63ba48"
   },
   "note": "These checks use the recorded Core wheel. Verify dependency resolution separately against the public index before publishing Studio."
 }
