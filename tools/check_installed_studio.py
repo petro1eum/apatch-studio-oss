@@ -42,7 +42,7 @@ def main():
         log = Path(root) / "startup.log"
         with log.open("w") as output:
             proc = subprocess.Popen(
-                [sys.executable, "-I", "-u", "-m", "apatch_studio.cli", "serve",
+                [sys.executable, "-I", "-W", "error::UserWarning", "-u", "-m", "apatch_studio.cli", "serve",
                  "--no-open", "--port", "0", "--workspace", str(workspace)],
                 cwd=root, env=env, stdout=output, stderr=output,
             )

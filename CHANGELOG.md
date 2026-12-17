@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9 (source candidate)
+
+- Keep the signed JSON key `schema` and the stored journal format while avoiding conflicts with Pydantic's model methods.
+- Support Core 0.8.57 with its exact attestation implementation and the existing signed delivery checks.
+
 ## 0.1.8
 
 - Review signed reward terms in the Inbox before accepting a CoWork assignment.

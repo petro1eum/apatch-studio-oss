@@ -415,7 +415,7 @@ def execution_source_artifacts(
         return []
     if record.get("status") not in {"consuming", "consumed"} or record.get("cowork_status") != "source_bound":
         raise RunStateError("the assignment has no acknowledged source binding")
-    for key, value in context.model_dump(exclude={"schema"}).items():
+    for key, value in context.model_dump(exclude={"schema_id"}).items():
         if record.get(key) != value:
             raise RunStateError("the accepted intent differs from this run's exact context")
     binding = G.load_project_source_binding(str(workspace), record["cowork_source_binding_id"])
