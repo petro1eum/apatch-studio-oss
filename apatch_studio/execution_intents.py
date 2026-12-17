@@ -520,9 +520,11 @@ class ExecutionIntentManager:
         snapshot = self._find(self.store.load(), intent_id)
         plan_hash = str(request.plan.get("plan_hash") or "")
         if snapshot["cowork_result_state"] == "submitted":
+            from .agreed_result_files import agreed_paths
+            prefix = "submit-files:" if agreed_paths(snapshot) else "submit:"
             if (
                 plan_hash != snapshot["cowork_result_plan_hash"]
-                or request.confirmation != f"submit:{plan_hash}"
+                or request.confirmation != prefix + plan_hash
             ):
                 raise ResultDeliveryError("result retry conflicts with the submitted receipt")
             return self._result_projection(snapshot)

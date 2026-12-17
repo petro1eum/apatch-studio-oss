@@ -139,6 +139,11 @@ def test_inbox_production_build_contains_the_complete_human_delivery_path():
         "Exact confirmation",
         "Submit to Cowork",
         "Submitted to Cowork",
+        "Review files before sending",
+        "Share these exact file versions",
+        "Submit files for review",
+        "submit-files:",
+        "studio-files-consent",
         "/result/preview",
         "/result/submit",
     ):

@@ -606,3 +606,13 @@ button { color: inherit; }
   .oi-delivery-step { break-inside: avoid; }
   .oi-technical-audit > * { display: block; }
 }
+
+.oi-studio-files { font-size: 13px; overflow-wrap: anywhere; }
+.oi-studio-files .oi-result-title span { font-size: 13px; }
+.oi-studio-files ul { margin: 0; padding: 0; }
+.oi-studio-files li { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--oi-border); }
+.oi-studio-files li strong { flex: 1; }
+.oi-studio-files li code { flex-basis: 100%; color: var(--oi-muted); font-size: 12px; }
+.oi-studio-files p { margin: 0; line-height: 1.5; }
+.oi-studio-files label { display: flex; gap: 8px; align-items: center; }
+.oi-studio-files button { justify-self: start; }

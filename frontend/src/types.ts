@@ -121,7 +121,8 @@ export interface CoworkResultDeliveryPlan {
     relative_path: string;
     outcome_ref: string;
     size_bytes: number;
-    content_shared: false;
+    content_shared: boolean;
+    files?: { path: string; size: number; sha256: string }[];
   };
   evidence: {
     bundle_id: string;

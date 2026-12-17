@@ -961,3 +961,49 @@ def test_preview_is_local_bounded_and_uses_exact_source_binding(tmp_path):
     with pytest.raises(ResultDeliveryError):
         service.preview(unbound, relative_path="result.txt")
     assert len(api.calls) == before
+
+
+def test_studio_files_bind_consent_to_exact_bytes_and_never_share_neighbors(tmp_path, monkeypatch):
+    from apatch_studio import exact_contract_artifacts, exact_native_evidence
+
+    api = FakeApi()
+    service = delivery(tmp_path, api)
+    monkeypatch.setattr(service, "_workspace_key_provider", Provider)
+    monkeypatch.setattr(exact_native_evidence, "build_or_reuse_workspace_evidence", lambda *a, **k: {
+        "evidence_bundle": {"bundle_id": api.bundle_id}, "evidence_bundle_hash": api.bundle_hash,
+    })
+    verified, sent = [], []
+    monkeypatch.setattr(exact_contract_artifacts, "verify_run_outputs",
+                        lambda manager, binding, built, paths, files: verified.append((binding, files)))
+    monkeypatch.setattr(service, "_deliver", lambda *args: sent.append(args[-1]))
+    paths = ["deliverables/result.json", "deliverables/README.md"]
+    record = dict(assignment(), acceptance_criteria=["Studio file v1: " + p for p in paths])
+    (tmp_path / "deliverables").mkdir()
+    first, second = [tmp_path / p for p in paths]
+    first.write_bytes(b"{}")
+    second.write_bytes(b"text")
+    (tmp_path / "deliverables/private.md").write_bytes(b"secret")
+    plan = service.preview(record, relative_path=paths[0])
+    assert verified == [(record["cowork_source_binding_id"], {paths[0]: b"{}", paths[1]: b"text"})]
+    assert plan["result"]["size_bytes"] == 6 and plan["result"]["content_shared"]
+    assert not any(token in json.dumps(plan) for token in ("content_base64", "secret", "private.md"))
+    submit = dict(relative_path=paths[0], plan=plan)
+    with pytest.raises(ResultDeliveryError, match="confirmation"):
+        service.submit(record, **submit, confirmation="submit:" + plan["plan_hash"])
+    submit.update(confirmation="submit-files:" + plan["plan_hash"])
+    second.write_bytes(b"edit")
+    with pytest.raises(ResultDeliveryError, match="stale"):
+        service.submit(record, **submit)
+    second.unlink()
+    for link in (second.symlink_to, second.hardlink_to):
+        link(tmp_path / "deliverables/private.md")
+        with pytest.raises(ResultDeliveryError):
+            service.preview(record, relative_path=paths[0])
+        second.unlink()
+    with pytest.raises(ResultDeliveryError):
+        service.preview(record, relative_path=paths[0])
+    assert not sent
+    second.write_bytes(b"text")
+    service.submit(record, **submit)
+    assert sent == [[{"path": paths[0], "content_base64": "e30="},
+                     {"path": paths[1], "content_base64": "dGV4dA=="}]]

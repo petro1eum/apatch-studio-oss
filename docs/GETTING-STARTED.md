@@ -61,8 +61,31 @@ and confirm it. When Cowork is connected, Studio waits for exact acceptance and
 source-binding acknowledgements before starting one local run. A replay cannot start
 another run.
 
-Source, diffs, prompts, credentials and private keys remain local. Only separately
-authorized, content-safe evidence is eligible to leave the machine.
+### Delivering files to a customer
+
+When creating a work item, the customer can list up to eight output names in
+**Files from Studio**, one per line. Enter names such as `result.json` and
+`README.md`. The workspace folder is always `deliverables/`. File names and
+acceptance criteria together may occupy at most twelve lines. The signed
+assignment includes each path as a versioned criterion.
+
+Use the imported assignment and its bound local run. Produce the requested files
+as verified outputs. Each must be nonempty and the entire set must fit within
+512 KiB. Links, hidden names, extra paths and outputs from other runs are
+ineligible. Keep credentials, prompts, source code and any other private material
+out of the agreed files. Studio sends their complete contents.
+
+In the Inbox, choose **Review files before sending**. Check the recipient, paths,
+sizes and SHA-256 digests, then select **Share these exact file versions** and
+**Submit files for review**. A change to the files invalidates the preview.
+The package includes the agreed outputs and evidence of the work. Other workspace
+files stay local. The owner or a project reviewer can inspect and download the
+submitted version in CoWork before recording a separate decision.
+
+Tasks without an agreed file list retain the original evidence-only flow.
+A past hash cannot be turned into a download. Agree on a new version with the
+customer before sharing files. Technical contracts retain their own execution
+and verification requirements.
 
 ## Develop from source
 

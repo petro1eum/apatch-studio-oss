@@ -286,7 +286,12 @@ function ResultDeliveryPanel({
   onRefresh: () => Promise<void>;
   onChanged: () => Promise<void>;
 }) {
-  const [relativePath, setRelativePath] = useState("");
+  const ru = document.documentElement.lang.startsWith("ru");
+  const text = (russian: string, english: string) => ru ? russian : english;
+  const prefix = "Studio file v1: ";
+  const agreed = item.acceptance_criteria.filter(c => c.startsWith(prefix)).map(c => c.slice(prefix.length));
+  const [relativePath, setRelativePath] = useState(agreed[0] ?? "");
+  const [consent, setConsent] = useState("");
   const [plan, setPlan] = useState<CoworkResultDeliveryPlan | null>(null);
   const [receipt, setReceipt] = useState<CoworkResultDeliveryReceipt | null>(null);
   const [acting, setActing] = useState<"preview" | "submit" | null>(null);
@@ -298,7 +303,15 @@ function ResultDeliveryPanel({
       setActing("preview");
       setError(null);
       setReceipt(null);
-      setPlan(await previewExecutionIntentResult(item.intent_id, relativePath.trim()));
+      setConsent("");
+      const next = await previewExecutionIntentResult(item.intent_id, relativePath.trim());
+      if (next.intent_id !== item.intent_id || next.work_item_id !== item.work_item_id ||
+          next.project_group_id !== item.project_group_id || next.result.content_shared !== !!agreed.length ||
+          (agreed.length && (next.result.files?.length !== agreed.length ||
+            next.result.files.some((f, index) => f.path !== agreed[index])))) {
+        throw new Error(text("Состав сдачи изменился. Откройте поручение заново.", "Delivery changed. Open the assignment again."));
+      }
+      setPlan(next);
     } catch (reason) {
       setPlan(null);
       setError(reason instanceof Error ? reason.message : "Result preview failed.");
@@ -308,8 +321,9 @@ function ResultDeliveryPanel({
   }
 
   async function submit() {
-    if (!plan) return;
+    if (!plan || (agreed.length && consent !== plan.plan_hash)) return;
     try {
+      setConsent("");
       setActing("submit");
       setError(null);
       setReceipt(
@@ -318,6 +332,7 @@ function ResultDeliveryPanel({
       await onRefresh();
       await onChanged();
     } catch (reason) {
+      setPlan(null);
       setError(reason instanceof Error ? reason.message : "Result submission failed.");
     } finally {
       setActing(null);
@@ -326,7 +341,9 @@ function ResultDeliveryPanel({
 
   if (recorded.state === "submitted") {
     return <section className="oi-result-delivery is-submitted" aria-label="Cowork result submission">
-      <div className="oi-result-title"><FileCheck2 size={17} /><div><strong>Submitted to Cowork</strong><span>The project now has a reviewable result backed by APatch evidence.</span></div></div>
+      <div className="oi-result-title"><FileCheck2 size={17} /><div><strong>{text("Передано в CoWork", "Submitted to Cowork")}</strong><span>{agreed.length
+          ? text("Файлы отправлены на проверку. Решение принимает заказчик.", "Files submitted for review. The customer decides acceptance.")
+          : text("Переданы хеш и подтверждения. Сам файл остался на компьютере.", "Only the hash and evidence were submitted. The file stayed on this computer.")}</span></div></div>
       <dl className="oi-result-facts">
         <div><dt>Result hash</dt><dd><code>{recorded.result.outcome_ref}</code></dd></div>
         <div><dt>Evidence bundle</dt><dd><code>{recorded.evidence.bundle_id}</code></dd></div>
@@ -337,8 +354,36 @@ function ResultDeliveryPanel({
 
   if (!item.result_delivery.can_prepare) return null;
 
+  if (agreed.length) return <section className="oi-result-delivery oi-studio-files" aria-label={text("Сдача файлов", "File delivery")}>
+    <div className="oi-result-title"><FileCheck2 size={18}/><div>
+      <strong>{text("Файлы для заказчика", "Files for the customer")}</strong>
+      <span>{text("Только согласованные результаты этого запуска, до 512 КиБ суммарно.", "Only agreed outputs of this run, up to 512 KiB total.")}</span>
+    </div></div>
+    <ul>{agreed.map((path, i) => {
+      const file = plan?.result.files?.[i];
+      return <li key={path}><strong>{path}</strong>
+        {file && <><span>{file.size.toLocaleString()} {text("байт", "bytes")}</span><code>{file.sha256}</code></>}
+      </li>;
+    })}</ul>
+    {!plan ? <button className="oi-button oi-button-secondary" type="button" disabled={!!acting}
+      data-testid="studio-files-preview" onClick={() => void prepare()}>
+      {text("Проверить файлы перед отправкой", "Review files before sending")}</button> :
+      <div className="oi-result-review">
+        <p>{text("Получатель", "Recipient")} · {plan.platform_origin} · {plan.project_group_id}</p>
+        <p>{text("Владелец и проверяющие проекта получат указанные файлы и подтверждения работы. Остальные файлы останутся здесь.",
+          "The project owner and reviewers will receive these files and execution evidence. Other files stay here.")}</p>
+        <label><input type="checkbox" checked={consent === plan.plan_hash} disabled={!!acting}
+          data-testid="studio-files-consent" onChange={event => setConsent(event.target.checked ? plan.plan_hash : "")}/>
+          {text("Разрешаю передачу этих версий файлов", "Share these exact file versions")}</label>
+        <button className="oi-button oi-button-primary" type="button" disabled={!!acting || consent !== plan.plan_hash}
+          data-testid="studio-files-submit" onClick={() => void submit()}><Send size={15}/>
+          {text("Передать на приёмку", "Submit files for review")}</button>
+      </div>}
+    {error && <div role="alert" className="oi-alert is-error">{error}</div>}
+  </section>;
+
   return <section className="oi-result-delivery" aria-label="Submit result to Cowork">
-    <div className="oi-result-title"><Send size={17} /><div><strong>Send finished work to Cowork</strong><span>Choose one result file from this workspace. Studio prepares the proof locally before anything is shared.</span></div></div>
+    <div className="oi-result-title"><Send size={17} /><div><strong>Send finished work to Cowork</strong><span>This assignment has no agreed files. Only a hash and evidence will be shared. Request a file list from the customer if they need the files.</span></div></div>
     <div className="oi-result-compose">
       <label className="oi-field"><span>Result file</span><input aria-label="Result file" placeholder="reports/result.md" value={relativePath} onChange={(event) => { setRelativePath(event.target.value); setPlan(null); setReceipt(null); }} /></label>
       <button className="oi-button oi-button-secondary" type="button" disabled={acting !== null || relativePath.trim().length === 0} onClick={() => void prepare()}>{acting === "preview" ? <LoaderCircle className="spin" size={15} /> : <FileCheck2 size={15} />}Prepare submission</button>
@@ -451,7 +496,7 @@ export function InboxView({
         <button className="oi-button oi-button-primary" type="button" disabled={!item.can_confirm || acting !== null || !runner || !workspaceId || ((requiresCowork(item) || executionMode === "specification") && !/^SPEC-[A-Z0-9][A-Z0-9-]{1,95}$/.test(existingSpecId.trim()))} onClick={() => void confirm(item)}><Check size={15} />{requiresCowork(item) ? "Accept in Cowork & run" : "Run locally"}</button>
         <button className="oi-icon-button" title="Decline request" type="button" disabled={!item.can_cancel || acting !== null} onClick={() => void cancel(item)}><RotateCcw size={15} /></button>
       </div>
-      <ResultDeliveryPanel item={item} onRefresh={refresh} onChanged={onChanged} />
+      <ResultDeliveryPanel key={item.intent_id} item={item} onRefresh={refresh} onChanged={onChanged} />
     </article>)}</div>
     {data.execution_intents.configured ? <>{items.length === 0 ? <div className="oi-empty"><Inbox size={28} /><strong>No signed tasks are waiting</strong><span>New requests from a trusted issuer will appear here.</span></div> : null}<details className="oi-proof"><summary><KeyRound size={15} />Import signed task</summary><label className="oi-field"><span>Signed envelope</span><textarea rows={5} value={envelope} onChange={(event) => setEnvelope(event.target.value)} /></label><button className="oi-button oi-button-secondary" type="button" disabled={acting !== null || envelope.length < 10} onClick={() => void importTask()}><Inbox size={15} />Import</button></details></> : <div className="oi-empty"><KeyRound size={28} /><strong>Connect a trusted task issuer</strong><span>Signed task import is available after trust is configured. Start this local client with an execution-intent trust file; this works in OSS without a Cowork account. Solo work needs no account or trust file; private signing keys never belong here.</span></div>}
     {error ? <div className="oi-alert is-error"><AlertTriangle size={15} />{error}</div> : null}
