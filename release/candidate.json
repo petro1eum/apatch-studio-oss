@@ -1,9 +1,9 @@
 {
   "schema": "apatch.studio.oss-candidate.v1",
-  "version": "0.1.8",
-  "previous_published_version": "0.1.7",
-  "source_commit": "a020c6a440b8d3248a744056216294625bb55807",
+  "version": "0.1.9",
+  "previous_published_version": "0.1.8",
+  "source_commit": "113cd3023ce4b8dd64ecc8de6e987cfce3c064f8",
   "source_file": "apatch_studio/execution_intents.py",
-  "source_file_sha256": "eb6839c47535b64b02d452b6c8698ededf0c8e0b86d4174334cf1fa1a5f481f6",
+  "source_file_sha256": "37ca68d6bb03e738dfea528dfa3b4021bdc9fc52b7fa429c6c1d96975060cb9e",
   "requirement": "SPEC-STUDIO-OSS-PUBLICATION-1#R10"
 }

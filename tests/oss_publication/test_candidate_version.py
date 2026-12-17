@@ -21,6 +21,7 @@ _REQUIREMENTS = {
     "0.1.6": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
     "0.1.7": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
     "0.1.8": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
+    "0.1.9": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
 }
 _PACKAGE_INPUTS = (
     "apatch_studio", "frontend", "MANIFEST.in", "pyproject.toml", "README.md", "LICENSE",
@@ -80,7 +81,7 @@ def _assert_candidate_binding(root: Path) -> None:
     _git(root, "merge-base", "--is-ancestor", commit, "HEAD")
     source_file = candidate["source_file"]
     expected_file = (
-        "apatch_studio/execution_intents.py" if candidate["version"] == "0.1.8"
+        "apatch_studio/execution_intents.py" if candidate["version"] in {"0.1.8", "0.1.9"}
         else "apatch_studio/governed_work_gateway.py" if candidate["version"] == "0.1.7"
         else "apatch_studio/app.py" if candidate["version"] == "0.1.6"
         else "apatch_studio/contract_intake_workflow.py" if candidate["version"] == "0.1.5"
@@ -118,11 +119,20 @@ def _assert_candidate_binding(root: Path) -> None:
         assert "apatch[mcp]>=0.8.54" in project["dependencies"]
         _git(root, "diff", "--exit-code", commit, "--", *_PACKAGE_INPUTS)
         assert not _git(root, "ls-files", "--others", "--exclude-standard", "--", *_PACKAGE_INPUTS)
-    if candidate["version"] == "0.1.8":
-        assert candidate["previous_published_version"] == "0.1.7"
+    if candidate["version"] in {"0.1.8", "0.1.9"}:
+        previous = {"0.1.8": "0.1.7", "0.1.9": "0.1.8"}
+        assert candidate["previous_published_version"] == previous[candidate["version"]]
+        if candidate["version"] == "0.1.9":
+            assert "pydantic>=2.11,<3" in project["dependencies"]
         assert "apatch[mcp]>=0.8.56" in project["dependencies"]
         _git(root, "diff", "--exit-code", commit, "--", *_PACKAGE_INPUTS)
         assert not _git(root, "ls-files", "--others", "--exclude-standard", "--", *_PACKAGE_INPUTS)
+
+
+def test_018_release_records_remain_byte_exact():
+    base = "8983801c67f8ff8ff3f99b51f720e8e529657cbd"
+    for name in ("candidate.json", "publication.json"):
+        assert (ROOT / "release/history/0.1.8" / name).read_bytes() == _git(ROOT, "show", f"{base}:release/{name}")
 
 
 def test_017_release_records_remain_byte_exact():

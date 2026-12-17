@@ -39,7 +39,19 @@ def qualify_native_delivery():
             '0.8.47': '706bb92b053e2d5cdb06b976d8a0f0e914e757e325a7ea1f4e86560252f803e7',
             '0.8.55': 'da70d52c24bd19ad3a623813c6b3fcf6b9ac4bf23c14c43f49f405b3226dd597',
         }
-        if distribution.version in {'0.8.55+cowork.1', '0.8.56'}:
+        if distribution.version == '0.8.57':
+            # Bind both changes from 0.8.56 before accessing the outbox or a signing key.
+            from apatch.mcp import runtime_probe
+            from apatch.runtime import attestation
+            for module, relative, digest in (
+                (attestation, 'runtime/attestation.py', 'da958b8cb5da1b5bb717eda2082a207cefd3748855e433cfd198cbb128217dea'),
+                (runtime_probe, 'mcp/runtime_probe.py', '57908c237aab419fae43d5885c3010c24881e57c33fdd4a569fc0ae2ce0a22da'),
+            ):
+                path = Path(module.__file__)
+                if (path.is_symlink() or path.resolve() != origin / relative
+                        or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+                    raise ValueError('unsupported SDK source')
+        if distribution.version in {'0.8.55+cowork.1', '0.8.56', '0.8.57'}:
             from apatch import execution_proposal
             pins[execution_proposal] = '36d44aad1d5a60532d7935365b6f8ac59dff55f4cc275789db63ddf202074c76'
             mcp_pins[distribution.version] = mcp_pins['0.8.55']

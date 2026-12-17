@@ -42,3 +42,23 @@ def test_source_work_program_must_match_the_accepted_assignment(case):
     source['work_program_hash']='sha256:'+'e'*64
     with pytest.raises(RunStateError):execution_source_artifacts(root,request,context,source_binding_context=bound)
     assert not calls
+
+
+def test_legacy_journal_compares_every_binding_field_except_schema(case, monkeypatch):
+    root, request, context, source, _, calls = case
+    source["change_id"] = "apchg_" + "3" * 32
+    record = context.model_dump()
+    del record["schema"]
+    record.update(status="consumed", cowork_status="source_bound",
+                  cowork_change_id=source["change_id"], cowork_source_binding_id=source["binding_id"])
+    monkeypatch.setattr(IntentStore, "load", lambda self: [record])
+    assert execution_source_artifacts(root, request, context)
+    assert len(calls) == 1
+    for field in context.model_dump():
+        if field == "schema":
+            continue
+        with monkeypatch.context() as patch:
+            patch.setitem(record, field, None)
+            with pytest.raises(RunStateError):
+                execution_source_artifacts(root, request, context)
+    assert len(calls) == 1

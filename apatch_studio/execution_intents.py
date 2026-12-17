@@ -82,9 +82,12 @@ class ExecutionReward(BaseModel):
 
 
 class ExecutionIntentEnvelope(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, serialize_by_alias=True)
 
-    schema: Literal["trustchain.apatch-studio.execution-intent.v1", "trustchain.apatch-studio.execution-intent.v2"]
+    schema_id: Literal[
+        "trustchain.apatch-studio.execution-intent.v1",
+        "trustchain.apatch-studio.execution-intent.v2",
+    ] = Field(alias="schema")
     bounty: ExecutionReward | None = None
     intent_id: str = Field(pattern=r"^tcapsei_[0-9a-f]{32}$")
     tenant_id: str = Field(
@@ -150,7 +153,7 @@ class ExecutionIntentEnvelope(BaseModel):
 
     @model_validator(mode="after")
     def validate_window(self) -> Self:
-        if self.schema.endswith(".v2"):
+        if self.schema_id.endswith(".v2"):
             if self.bounty is None:
                 raise ValueError("signed reward required")
         elif "bounty" in self.model_fields_set:

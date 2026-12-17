@@ -32,8 +32,10 @@ def denied(message, code='exact_delivery_invalid'):
 class SourceBoundExecutionContext(BaseModel):
     """Private verified lineage returned only by the authority dispatch guard."""
 
-    model_config = ConfigDict(extra='forbid', frozen=True)
-    schema: Literal['apatch.studio.source-bound-execution.v1'] = 'apatch.studio.source-bound-execution.v1'
+    model_config = ConfigDict(extra='forbid', frozen=True, serialize_by_alias=True)
+    schema_id: Literal['apatch.studio.source-bound-execution.v1'] = Field(
+        default='apatch.studio.source-bound-execution.v1', alias='schema'
+    )
     handoff_id: str = Field(pattern=r'^tceh_[0-9a-f]{32}$')
     tenant_id: str
     project_group_id: str = Field(pattern=r'^tcpg_[0-9a-f]{32}$')

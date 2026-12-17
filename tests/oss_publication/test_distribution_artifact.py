@@ -85,7 +85,7 @@ def test_isolated_wheel_serves_the_bundled_client(
         stdout=subprocess.DEVNULL,
     )
     subprocess.run(
-        [str(python), "-I", str(ROOT / "tools/check_installed_studio.py")],
+        [str(python), "-I", "-Werror::UserWarning", str(ROOT / "tools/check_installed_studio.py")],
         cwd=tmp_path,
         check=True,
         capture_output=True,

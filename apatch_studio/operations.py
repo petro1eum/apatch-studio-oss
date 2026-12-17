@@ -38,10 +38,10 @@ def _normalize_lock_reason(value: Any) -> Any:
 class ExecutionContext(BaseModel):
     """Signed external source context accepted only by Studio internals."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, serialize_by_alias=True)
 
-    schema: Literal["apatch.studio.execution-context.v1"] = (
-        "apatch.studio.execution-context.v1"
+    schema_id: Literal["apatch.studio.execution-context.v1"] = Field(
+        default="apatch.studio.execution-context.v1", alias="schema"
     )
     intent_id: str = Field(pattern=r"^tcapsei_[0-9a-f]{32}$")
     tenant_id: str = Field(
@@ -64,10 +64,10 @@ class ExecutionContext(BaseModel):
 class SddExecutionContext(BaseModel):
     """Private exact Core binding for one locally approved requirement run."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, serialize_by_alias=True)
 
-    schema: Literal["apatch.studio.sdd-execution-context.v1"] = (
-        "apatch.studio.sdd-execution-context.v1"
+    schema_id: Literal["apatch.studio.sdd-execution-context.v1"] = Field(
+        default="apatch.studio.sdd-execution-context.v1", alias="schema"
     )
     spec_id: str = Field(pattern=_SPEC_ID)
     requirement_id: str = Field(pattern=_REQUIREMENT_ID)

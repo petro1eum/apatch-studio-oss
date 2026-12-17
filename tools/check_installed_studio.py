@@ -40,9 +40,12 @@ def main():
         env = {"HOME": root, "PATH": os.environ["PATH"]}
         subprocess.run(["git", "init", "-q", str(workspace)], env=env, check=True)
         log = Path(root) / "startup.log"
+        # This smoke check also runs against the previously published wheel.
+        # Carry the caller's strict checks into the isolated server interpreter.
+        strict_warnings = [f"-W{option}" for option in sys.warnoptions if option.startswith("error")]
         with log.open("w") as output:
             proc = subprocess.Popen(
-                [sys.executable, "-I", "-u", "-m", "apatch_studio.cli", "serve",
+                [sys.executable, "-I", *strict_warnings, "-u", "-m", "apatch_studio.cli", "serve",
                  "--no-open", "--port", "0", "--workspace", str(workspace)],
                 cwd=root, env=env, stdout=output, stderr=output,
             )
