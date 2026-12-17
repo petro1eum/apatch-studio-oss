@@ -1,24 +1,25 @@
 # Getting started with APatch Studio OSS
 
-APatch Studio OSS is a local browser workspace for contract-driven work with AI
-agents. APatch supplies the governed runtime; Studio lets a person prepare, approve,
-run, inspect, recover and deliver that work.
+[По-русски](START-RU.md) · [Studio 0.1.9](https://pypi.org/project/apatch-studio/0.1.9/) · [Core 0.8.57](https://pypi.org/project/apatch/0.8.57/)
+
+Studio opens a Git project in a local browser. You review the plan, choose the permitted scope and tests, then inspect the changes and evidence before delivery.
 
 ## Install
 
-You need Python 3.11 or newer and a local Git repository. To run an agent,
-install and authenticate Codex or Claude Code. You can open Studio before that.
-On macOS or Linux, install the published Studio and its matching Core together:
+Start **inside a trusted local Git repository** with Python 3.11+ on macOS or Linux. The published wheel includes the UI. Studio resolves `apatch[mcp]>=0.8.56` automatically. These commands pin both packages to reproduce the tested setup.
 
 ```bash
 python3 -m venv ~/.venvs/apatch-studio
 source ~/.venvs/apatch-studio/bin/activate
-python -m pip install apatch-studio
-apatch-studio serve --workspace /path/to/your/git/repository
+python -m pip install "apatch-studio==0.1.9" "apatch[mcp]==0.8.57"
+python -m pip check
+apatch --version
+apatch-studio serve --workspace "$(git rev-parse --show-toplevel)"
 ```
 
-Studio prints and opens a `127.0.0.1` URL. It does not expose the workspace on the
-network. The selected agent CLI may still contact its own configured model provider.
+Check **Home** for the selected project, Git branch and protection mode. Studio prints and opens a `127.0.0.1` URL. Use `--no-open` to open that address manually. Stop the local server with `Ctrl+C`. Next time, activate the same environment and run the last command inside the project.
+
+To run an agent, install and authenticate Codex or Claude Code. The selected agent may contact its model provider. Review the agent's data policy before sharing workspace context.
 
 ## Your first governed change
 
@@ -27,10 +28,10 @@ network. The selected agent CLI may still contact its own configured model provi
 2. Open the result in **Plans**. Review the exact allowed scope, forbidden areas,
    budgets and tests. Nothing may be implemented before you approve them.
 3. Select **Approve scope & tests**. The implementation agent cannot change that
-   judge; an amendment needs another explicit decision.
+   verification contract. An amendment needs another explicit decision.
 4. Return to **Home**, select the approved requirement and run it. Studio records
    the governed mutations, verification and evidence.
-5. Review the local diff and delivery pack. Retry or recover a failed run; commit or
+5. Review the local diff and delivery pack. Retry or recover a failed run. Commit or
    push only after your explicit confirmation.
 
 For a retry, enter the feedback in **Reviewer note** and select **Save note**
@@ -48,18 +49,21 @@ invoice, payroll decision or automatic acceptance.
 
 ## Optional TrustChain Cowork connection
 
-Start Studio with an execution-intent trust document only when you want to receive
-signed Cowork assignments:
+Use this path when your project issues signed assignments. Obtain the public authority pins from the project administrator through a trusted channel. Confirm the intended project and issuer independently. The pins are public verification material. Keep private keys and credentials out of the command line.
+
+Restart Studio with the trust file and the actual paths for this workspace.
 
 ```bash
 apatch-studio serve --workspace /path/to/repository \
   --execution-intent-trust-file /path/to/public-authority-pins.json
 ```
 
-An imported assignment remains inert. You must bind it to an existing local SPEC
-and confirm it. When Cowork is connected, Studio waits for exact acceptance and
-source-binding acknowledgements before starting one local run. A replay cannot start
-another run.
+1. In **Inbox**, open the task or use **Import signed task** for the signed envelope provided by the project. Only configured workspaces expose this channel.
+2. Check the objective, expiry, acceptance criteria, agreed output paths and any reward. Check both amount and currency. **XTS** means a test reward with no cash value. An assignment can also have no reward.
+3. For a CoWork-bound task, select the intended workspace and runner, enter the **Existing SPEC** and choose **Accept in Cowork & run** only after review. Studio checks the acceptance and the separate source binding before execution. Import alone starts no run.
+4. If confirmation is pending, inspect the connection and trust configuration. Preserve the signed request. A replay cannot authorize a second run.
+
+The separate `--exact-contract-trust-file` option is for exact contracts with their own issuer pins and enrolled server binding. Keep the two trust documents separate.
 
 ### Delivering files to a customer
 
@@ -70,7 +74,7 @@ acceptance criteria together may occupy at most twelve lines. The signed
 assignment includes each path as a versioned criterion.
 
 Use the imported assignment and its bound local run. Produce the requested files
-as verified outputs. Each must be nonempty and the entire set must fit within
+as verified outputs. For example, the agreed name `result.json` maps to `deliverables/result.json`. Each must be nonempty and the entire set must fit within
 512 KiB. Links, hidden names, extra paths and outputs from other runs are
 ineligible. Keep credentials, prompts, source code and any other private material
 out of the agreed files. Studio sends their complete contents.
@@ -86,6 +90,14 @@ Tasks without an agreed file list retain the original evidence-only flow.
 A past hash cannot be turned into a download. Agree on a new version with the
 customer before sharing files. Technical contracts retain their own execution
 and verification requirements.
+
+### After submission
+
+Keep the acknowledgement with the run. It records the submitted version. The customer checks the contents and decides whether to accept the work. Check closure and any reward separately in CoWork. Retrying a local run is not a payment operation.
+
+A completed exact delivery can still be exported after its execution time budget expires. Studio rechecks current authority, the original acknowledgement, the successful run, source binding and frozen tests. The original execution budget remains in force.
+
+A run can include unchanged files together with a real mutation. The signed verification snapshot must cover their exact bytes. Each referenced mutation must belong to that native session and source binding, carry its pinned signature and precede the attestation. For reuse with no mutation, agree on a fresh revision and verify it again.
 
 ## Develop from source
 
@@ -109,21 +121,14 @@ client.
 
 ## Troubleshooting
 
-- **No agent is available:** install/authenticate Codex or Claude Code and restart.
-- **Core cannot be imported or pip cannot find the required version:** check
-  `python -m pip show apatch apatch-studio` in the environment you launch.
-  For the published edition use the Install steps above; for a checkout use
-  its source installation steps. Neither requires changing the system Python
-  or deleting your workspace.
-- **Runtime needs attention:** open **Admin → Runtime** and follow the reported
-  update or cleanup step.
-- **A plan stops:** open the run card; Studio records the bounded failure and offers
-  retry instead of leaving silent partial work.
-- **Cowork is unavailable:** local work, review, recovery and export remain usable.
+| Symptom | Next check |
+| --- | --- |
+| Wrong Core, import error or a Pydantic warning | In the active environment run `python -m pip show apatch-studio apatch pydantic` and `python -m pip check`. Studio 0.1.9 requires `pydantic>=2.11,<3`. Reproduce in a fresh environment before changing the project. |
+| Agent unavailable | Check that the selected CLI is authenticated and visible to the Studio process. Restart Studio. |
+| Runtime needs attention | Open **Admin → Runtime** and review the reported action. |
+| A plan stops | Inspect the failed step and any partial work before retrying. |
+| No Inbox or unrecognized issuer | Confirm the enabled integration, workspace and public trust file with the project administrator. Local review remains available. |
+| File preview is stale | Check the paths and changes since verification. Verify changed outputs again and review the new preview. |
+| Customer received only a hash | Inspect the original agreed file list. An evidence-only task requires a new agreement before sending files. |
 
-
-A completed exact delivery can be exported after its execution time budget expires. Studio still rechecks the current server authority, original acknowledgement, successful run, source binding and frozen test bytes. Starting or continuing execution keeps the original budget; export neither resets it nor creates another run.
-
-Unchanged delivery files may share a run with a real mutation. Their bytes must appear in the signed native verification snapshot for the exact contract and envelope. Every mutation named by that proof must also exist in the same native session, have its pinned signature, precede the attestation and carry the exact project source binding. An invented mutation, foreign source, later record or modified file still blocks delivery.
-
-The same mixed-file delivery applies to a first contract when a genuine verified mutation exists. Reusing unchanged outputs without any mutation continues to require a fresh agreed revision and complete native verification.
+Keep secrets, private paths and signed task contents out of public issues.
