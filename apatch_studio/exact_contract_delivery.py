@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from apatch import governed_work as G
 from apatch import governed_work_delivery as D
 from apatch import work_item_acceptance as W
+from apatch_studio.managed_trust import binding_keys
 from apatch_studio.state_io import StateDirectory
 from apatch_studio.selected_governed_work_delivery import dispatch_selected, SelectedDeliveryError
 
@@ -145,7 +146,7 @@ class ExactContractDelivery:
         def guard_response(reply):
             guard_current()
             source = G.validate_project_source_binding(reply, change=change,
-                trusted_authority_keys=config['binding_authority_keys'])
+                trusted_authority_keys=binding_keys(manager.workspace, config, reply))
             if source['actor_ref'] != ack['native_binding']['actor_ref']:
                 denied('Source acknowledgement belongs to another performer', 'exact_source_ack_invalid')
         try:
@@ -174,7 +175,7 @@ class ExactContractDelivery:
                 if source.get('change_id') != change['change_id']:
                     continue
                 source = G.validate_project_source_binding(source, change=change,
-                    trusted_authority_keys=config['binding_authority_keys'])
+                    trusted_authority_keys=binding_keys(self.manager.workspace, config, source))
                 if source['actor_ref'] != ack['native_binding']['actor_ref']:
                     denied('Source acknowledgement belongs to another performer', 'exact_source_ack_invalid')
                 matches.append(source)

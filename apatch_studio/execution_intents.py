@@ -9,7 +9,7 @@ import os
 import re
 import unicodedata
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Self
@@ -20,6 +20,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from apatch_studio.managed_trust import rotated_profile
 from apatch_studio.governed_work_gateway import (
     APatchGovernedWorkGateway,
     GovernedWorkGateway,
@@ -74,10 +75,17 @@ class IntentSignature(BaseModel):
         return value
 
 
+class ExecutionReward(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    amount: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$")
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
 class ExecutionIntentEnvelope(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema: Literal["trustchain.apatch-studio.execution-intent.v1"]
+    schema: Literal["trustchain.apatch-studio.execution-intent.v1", "trustchain.apatch-studio.execution-intent.v2"]
+    bounty: ExecutionReward | None = None
     intent_id: str = Field(pattern=r"^tcapsei_[0-9a-f]{32}$")
     tenant_id: str = Field(
         pattern=(
@@ -142,6 +150,11 @@ class ExecutionIntentEnvelope(BaseModel):
 
     @model_validator(mode="after")
     def validate_window(self) -> Self:
+        if self.schema.endswith(".v2"):
+            if self.bounty is None:
+                raise ValueError("signed reward required")
+        elif "bounty" in self.model_fields_set:
+            raise ValueError("reward requires a v2 envelope")
         issued = _parse_timestamp(self.issued_at)
         expires = _parse_timestamp(self.expires_at)
         duration = (expires - issued).total_seconds()
@@ -269,6 +282,17 @@ class ExecutionIntentTrust:
 
     keys: Mapping[str, Ed25519PublicKey]
     origins: frozenset[str]
+    _source: Path | None = field(default=None, repr=False, compare=False)
+
+    def key_for(self, key_id: str) -> Ed25519PublicKey | None:
+        if key_id in self.keys:
+            return self.keys[key_id]
+        document = rotated_profile(self._source, key_id)
+        if document is not None:
+            current = self.from_document(document)
+            if current.origins == self.origins and self.keys.keys() <= current.keys.keys():
+                return current.keys.get(key_id)
+        return None
 
     @classmethod
     def empty(cls) -> "ExecutionIntentTrust":
@@ -314,7 +338,8 @@ class ExecutionIntentTrust:
             document = json.loads(source.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise ValueError("execution-intent trust file is invalid") from exc
-        return cls.from_document(document)
+        trusted = cls.from_document(document)
+        return cls(trusted.keys, trusted.origins, source)
 
 
 class ExecutionIntentManager:
@@ -378,7 +403,7 @@ class ExecutionIntentManager:
         canonical_unsigned = _canonical_json(unsigned)
         document_hash = _sha256(canonical_unsigned)
         envelope_hash = _sha256(raw)
-        public_key = self.trust.keys.get(envelope.signature.key_id)
+        public_key = self.trust.key_for(envelope.signature.key_id)
         if public_key is None:
             raise ExecutionIntentError(
                 "execution-intent authority is not trusted",
@@ -418,6 +443,7 @@ class ExecutionIntentManager:
             "work_program_id": envelope.work_program_id,
             "work_program_hash": envelope.work_program_hash,
             "objective": envelope.objective,
+            **({"bounty": envelope.bounty.model_dump()} if envelope.bounty is not None else {}),
             "acceptance_criteria": list(envelope.acceptance_criteria),
             "issued_at": envelope.issued_at,
             "expires_at": envelope.expires_at,
@@ -507,9 +533,11 @@ class ExecutionIntentManager:
         snapshot = self._find(self.store.load(), intent_id)
         plan_hash = str(request.plan.get("plan_hash") or "")
         if snapshot["cowork_result_state"] == "submitted":
+            from .agreed_result_files import agreed_paths
+            prefix = "submit-files:" if agreed_paths(snapshot) else "submit:"
             if (
                 plan_hash != snapshot["cowork_result_plan_hash"]
-                or request.confirmation != f"submit:{plan_hash}"
+                or request.confirmation != prefix + plan_hash
             ):
                 raise ResultDeliveryError("result retry conflicts with the submitted receipt")
             return self._result_projection(snapshot)
@@ -645,6 +673,8 @@ class ExecutionIntentManager:
                 if _sha256(raw) != record["envelope_hash"]:
                     raise RuntimeError("private envelope hash mismatch")
                 proposal_document, _proposal = _parse_canonical_envelope(raw)
+                if proposal_document.get("bounty") != record.get("bounty"):
+                    raise RuntimeError("reward does not match signed assignment")
                 receipt = self.governed_work_gateway.accept_and_bind(
                     proposal_document,
                     spec_id=confirmation.spec_id or "",
@@ -846,6 +876,7 @@ class ExecutionIntentManager:
             "work_program_id": record["work_program_id"],
             "work_program_hash": record["work_program_hash"],
             "objective": record["objective"],
+            **({"bounty": dict(record["bounty"])} if "bounty" in record else {}),
             "acceptance_criteria": list(record["acceptance_criteria"]),
             "issued_at": record["issued_at"],
             "expires_at": record["expires_at"],

@@ -121,7 +121,8 @@ export interface CoworkResultDeliveryPlan {
     relative_path: string;
     outcome_ref: string;
     size_bytes: number;
-    content_shared: false;
+    content_shared: boolean;
+    files?: { path: string; size: number; sha256: string }[];
   };
   evidence: {
     bundle_id: string;
@@ -152,6 +153,7 @@ export interface CoworkResultDeliveryReceipt {
 }
 
 export interface ExecutionIntentPreview {
+  bounty?: { amount: string; currency: string };
   schema: "apatch.studio.execution-intent-preview.v1";
   intent_id: string;
   tenant_id: string;

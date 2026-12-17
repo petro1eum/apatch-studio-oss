@@ -1,44 +1,44 @@
 {
   "schema": "apatch.studio.oss-publication.v1",
-  "version": "0.1.7",
-  "source_commit": "c8cc608aa4b69b6ca391b230a5c555924c435e82",
-  "public_candidate_commit": "c8cc608aa4b69b6ca391b230a5c555924c435e82",
+  "version": "0.1.8",
+  "source_commit": "a020c6a440b8d3248a744056216294625bb55807",
+  "public_candidate_commit": "a020c6a440b8d3248a744056216294625bb55807",
   "artifacts": [
     {
-      "filename": "apatch_studio-0.1.7-py3-none-any.whl",
-      "sha256": "8defbb22503ffecbb360192c9b93545ef174329957a4caf26763bdf955e85911"
+      "filename": "apatch_studio-0.1.8-py3-none-any.whl",
+      "sha256": "8d371b0a78bc1b7faab9de6bc93dd8d70ec7c91386f56ac31e8c9e3e8a0cd40a"
     },
     {
-      "filename": "apatch_studio-0.1.7.tar.gz",
-      "sha256": "b4f3dcb8701a8bd4b3a616ff53715e6b4f0b2312460f7b9de89981e3867b39a3"
+      "filename": "apatch_studio-0.1.8.tar.gz",
+      "sha256": "3892eef87bf6a08d263c67dfa1f233ecd9c581df17aff5fe11b4e2f550c12522"
     }
   ],
   "verification": [
     {
-      "command": "npm --prefix frontend ci; npm --prefix frontend run build",
-      "result": "passed: locked frontend installed and compiled in a clean detached source checkout"
+      "command": "npm --prefix frontend ci --no-fund --no-audit && npm --prefix frontend run build",
+      "result": "passed. Compiled the locked UI in a clean Git export."
     },
     {
       "command": "python -m build",
-      "result": "passed: Python 3.12 built the source distribution and then the universal wheel from that distribution"
+      "result": "passed. Built the source distribution and then its wheel. Verified package files against Git and frontend assets against the clean build."
     },
     {
       "command": "python -m twine check --strict",
-      "result": "passed: the exact two distributions passed strict package metadata validation"
+      "result": "passed. Both distributions passed strict metadata checks."
     },
     {
-      "command": "PIP_FIND_LINKS=<paired-core-wheel-directory> python -m pytest -q --tb=short",
-      "result": "passed: 1139 tests on each of CPython 3.11, 3.12 and 3.13 on macOS arm64; includes native signed receipts, refusal before launch and the historical installed Studio 0.1.6 / Core 0.8.51 judge. Candidate wheel installs inside this development suite could use the local Core wheel"
+      "command": "python -m pytest -q tests/test_managed_trust.py tests/test_selected_delivery_current_runtime.py tests/actionable/test_inbox_workflow.py tests/result_delivery/ tests/test_contracts.py tests/oss_publication/test_candidate_version.py",
+      "result": "passed. 159 tests on Python 3.11 with the paired Core wheel."
     },
     {
-      "command": "python -m pip check; python -I tools/check_installed_studio.py",
-      "result": "passed: exact Studio and local Core wheels in isolated site-packages on macOS and in an unprivileged Linux container; loopback OSS health, HTML, JS and CSS served. A separate Chromium interaction opened the executable plan, expanded a requirement, followed its proposal, and opened the library without console errors"
+      "command": "python -m pip check && python -I tools/check_installed_studio.py",
+      "result": "passed. Installed both wheels in a clean environment and verified the native delivery implementation, loopback service, health endpoint, HTML and frontend assets."
     }
   ],
   "staging_core": {
-    "version": "0.8.55",
-    "source_commit": "f6846aceb8a943c9e26b52e76e409375d100e007",
-    "wheel_sha256": "46b96883ee0bed2167c883a61e4386cea8cc43f1b4a512e85663b6b240f483df"
+    "version": "0.8.56",
+    "source_commit": "6d258840ebffc35bc85c9251a888c25d940a68c2",
+    "wheel_sha256": "f2142d3f7d7820b8e5b99300a5e9088fa6daae50666d93d8d678dccd8f63ba48"
   },
-  "note": "Archive qualification only. A fresh installation of this wheel using only the public PyPI index could not resolve apatch>=0.8.54. No Studio publication, Core release approval or production deployment is asserted."
+  "note": "These checks use the recorded Core wheel. Verify dependency resolution separately against the public index before publishing Studio."
 }

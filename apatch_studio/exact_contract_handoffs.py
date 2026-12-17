@@ -27,6 +27,7 @@ from apatch import governed_work_mcp as M
 from apatch import governed_work_transport as T
 from apatch import sdd_integrity as S
 from apatch import work_item_acceptance as W
+from apatch_studio.managed_trust import binding_keys, rotated_profile, signing_key
 from apatch_studio.execution_intents import ExecutionIntentError
 from apatch_studio.governed_work_gateway import APatchGovernedWorkGateway
 from apatch_studio.intent_store import IntentStore
@@ -156,11 +157,30 @@ class ExactContractTrust:
         self.association_keys = dict(association_keys)
         self.legacy_keys = dict(legacy_keys)
         self.trusted_origins = frozenset(trusted_origins)
+        self._source = None
+
+    def _proposal_keys(self, proposal):
+        key_id = signing_key(proposal)
+        if not isinstance(key_id, str) or key_id in self.legacy_keys:
+            return self.legacy_keys
+        document = rotated_profile(self._source, key_id)
+        if document is not None:
+            current = self.from_document(document)
+            if (self.trusted_origins == current.trusted_origins
+                    and self.handoff_keys == current.handoff_keys
+                    and self.association_keys == current.association_keys
+                    and self.legacy_keys.items() <= current.legacy_keys.items()
+                    and key_id in current.legacy_keys):
+                return {**self.legacy_keys, key_id: current.legacy_keys[key_id]}
+        return self.legacy_keys
 
     @classmethod
     def from_path(cls, path):
         try:
-            return cls.from_document(read_json(Path(path).expanduser().absolute(), limit=1048576))
+            source = Path(path).expanduser().absolute()
+            trusted = cls.from_document(read_json(source, limit=1048576))
+            trusted._source = source
+            return trusted
         except (OSError, ValueError, TypeError, ExecutionIntentError):
             denied('Exact authority pins could not be loaded', 'exact_authority_unconfigured', 503)
 
@@ -230,7 +250,7 @@ class ExactContractTrust:
         G.verify_platform_document_signature(h, self.handoff_keys, purpose=ISSUE_PURPOSE)
         # Historical proof checks the original signature/lifetime at issuance;
         # dispatch always uses the current clock. No new admission is created.
-        legacy = P.validate_execution_proposal(b['legacy_intent'], trusted_keys=self.legacy_keys,
+        legacy = P.validate_execution_proposal(b['legacy_intent'], trusted_keys=self._proposal_keys(b['legacy_intent']),
             now=issued if historical else now)
         if (G.document_hash(legacy) != h['legacy_intent_document_hash'] or G.envelope_hash(legacy) != h['legacy_intent_envelope_hash']
                 or expires > stamp(legacy['expires_at'])):
@@ -462,7 +482,8 @@ class ExactContractManager:
         ack = exact(response.json(), {'schema','native_binding','association'})
         if ack['schema'] != ACK_SCHEMA:
             denied('Exact acknowledgement shape is invalid', 'exact_ack_invalid')
-        binding = W.validate_binding(ack['native_binding'], trusted_keys=config['binding_authority_keys'])
+        pins = binding_keys(self.workspace, config, ack['native_binding'])
+        binding = W.validate_binding(ack['native_binding'], trusted_keys=pins)
         association = exact(ack['association'], ASSOCIATION_KEYS)
         if association['schema'] != ASSOCIATION_SCHEMA:
             denied('Exact association shape is invalid', 'exact_ack_invalid')
@@ -480,7 +501,7 @@ class ExactContractManager:
         self.trust.validate_bundle(bundle, now=self.clock(), historical=historical)
         # All purpose/scope checks precede the native local write.
         if not revalidate:
-            W.store_binding(str(self.workspace), binding=binding, acceptance=acceptance, change=change, trusted_keys=config['binding_authority_keys'])
+            W.store_binding(str(self.workspace), binding=binding, acceptance=acceptance, change=change, trusted_keys=pins)
         return ack
 
     def confirm(self, handoff_id, confirmation):

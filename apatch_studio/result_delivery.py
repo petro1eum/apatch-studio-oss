@@ -112,7 +112,7 @@ class CoworkResultDelivery:
         *,
         relative_path: str,
     ) -> dict[str, Any]:
-        plan, _publication = self._prepare(record, relative_path=relative_path)
+        plan, _publication, _files = self._prepare(record, relative_path=relative_path)
         return plan
 
     def submit(
@@ -124,13 +124,16 @@ class CoworkResultDelivery:
         confirmation: str,
     ) -> dict[str, Any]:
         candidate = self._result_plan(plan)
-        current, publication = self._prepare(record, relative_path=relative_path)
+        current, publication, files = self._prepare(record, relative_path=relative_path)
         if self._domain.canonical_bytes(candidate) != self._domain.canonical_bytes(
             current
         ):
             raise ResultDeliveryError("result delivery plan is stale or changed")
-        if confirmation != f"submit:{current['plan_hash']}":
-            raise ResultDeliveryError("exact submit:<plan_hash> confirmation is required")
+        prefix = "submit-files:" if files else "submit:"
+        if confirmation != prefix + current["plan_hash"]:
+            raise ResultDeliveryError("exact " + prefix + "<plan_hash> confirmation is required")
+        if files:
+            return self._deliver(self._accepted_record(record), current, publication, files)
         return self._deliver(self._accepted_record(record), current, publication)
 
     def _deliver(
@@ -138,6 +141,7 @@ class CoworkResultDelivery:
         record: Mapping[str, Any],
         plan: Mapping[str, Any],
         publication: Mapping[str, Any],
+        files: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         provider = self._workspace_key_provider()
         published = self._api.publish_governed_evidence(
@@ -196,6 +200,8 @@ class CoworkResultDelivery:
                 f"studio-result:create:{record['intent_id']}:{plan['plan_hash']}"
             ),
         }
+        if files:
+            create["studio_files"] = files
         draft = self._post_result(
             platform_url=platform_url,
             path=base_path,
@@ -384,9 +390,16 @@ class CoworkResultDelivery:
         record: Mapping[str, Any],
         *,
         relative_path: str,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    ) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, str]] | None]:
+        from .agreed_result_files import agreed_paths, prepare_files
         exact = self._accepted_record(record)
-        result = self._read_result(relative_path)
+        paths = agreed_paths(exact)
+        files = None
+        if paths:
+            if relative_path != paths[0]:
+                raise ResultDeliveryError("The signed delivery list cannot be changed")
+        else:
+            result = {**self._read_result(relative_path), "content_shared": False}
         (
             evidence_binding_id,
             current_work_item_hash,
@@ -440,6 +453,9 @@ class CoworkResultDelivery:
         ):
             raise ResultDeliveryError("APatch evidence scope differs from the assignment")
 
+        if paths:
+            result, files = prepare_files(
+                self, exact, evidence_binding_id, current_work_item_hash, evidence_ref, paths)
         body = {
             "schema": RESULT_PLAN_SCHEMA,
             "intent_id": exact["intent_id"],
@@ -453,12 +469,7 @@ class CoworkResultDelivery:
             "work_program_id": exact["work_program_id"],
             "work_program_hash": exact["work_program_hash"],
             "source_binding_id": evidence_binding_id,
-            "result": {
-                "relative_path": result["relative_path"],
-                "outcome_ref": result["outcome_ref"],
-                "size_bytes": result["size_bytes"],
-                "content_shared": False,
-            },
+            "result": result,
             "evidence": {
                 "bundle_id": evidence_ref["bundle_id"],
                 "bundle_hash": evidence_ref["bundle_hash"],
@@ -469,7 +480,7 @@ class CoworkResultDelivery:
             },
             "connection_generation": publication["connection_generation"],
         }
-        return {**body, "plan_hash": self._domain.value_hash(body)}, publication
+        return {**body, "plan_hash": self._domain.value_hash(body)}, publication, files
 
     def _evidence_binding(
         self,
@@ -724,9 +735,9 @@ class CoworkResultDelivery:
         evidence = candidate.get("evidence")
         if (
             not isinstance(result, dict)
-            or set(result)
-            != {"relative_path", "outcome_ref", "size_bytes", "content_shared"}
-            or result.get("content_shared") is not False
+            or type(result.get("content_shared")) is not bool
+            or set(result) != ({"relative_path", "outcome_ref", "size_bytes", "content_shared"}
+                               | ({"files"} if result["content_shared"] else set()))
             or not isinstance(evidence, dict)
             or set(evidence)
             != {

@@ -3,13 +3,13 @@ from types import SimpleNamespace
 import pytest
 from apatch_studio import selected_governed_work_delivery as delivery
 
-def test_installed_core_0855_source_and_private_abi_are_supported():
-    assert delivery.importlib.metadata.version('apatch') == '0.8.55'
+def test_installed_core_0856_source_and_private_abi_are_supported():
+    assert delivery.importlib.metadata.version('apatch') == '0.8.56'
     delivery.qualify_native_delivery()
 
 def test_unknown_version_cannot_touch_queue_or_sign(monkeypatch):
     original=delivery.importlib.metadata.distribution('apatch')
-    monkeypatch.setattr(delivery.importlib.metadata,'distribution',lambda name:SimpleNamespace(version='0.8.56',locate_file=original.locate_file))
+    monkeypatch.setattr(delivery.importlib.metadata,'distribution',lambda name:SimpleNamespace(version='0.8.57',locate_file=original.locate_file))
     with pytest.raises(delivery.SelectedDeliveryError) as exc:
         delivery.dispatch_selected('/nonexistent',entry_id='not-opened',request_hash='not-read',key_provider=None,expected_scope={})
     assert exc.value.code=='publication_runtime_unsupported'
@@ -26,3 +26,15 @@ def test_changed_private_helper_abi_is_refused(monkeypatch):
     with pytest.raises(delivery.SelectedDeliveryError) as exc:
         delivery.qualify_native_delivery()
     assert exc.value.code=='publication_runtime_unsupported'
+
+
+def test_changed_reward_validator_cannot_reach_queue_or_sign(monkeypatch, tmp_path):
+    from apatch import execution_proposal
+
+    changed = tmp_path / "execution_proposal.py"
+    changed.write_text("changed reward policy")
+    monkeypatch.setattr(execution_proposal, "__file__", str(changed))
+    with pytest.raises(delivery.SelectedDeliveryError) as exc:
+        delivery.dispatch_selected("/nonexistent", entry_id="not-opened", request_hash="not-read",
+                                   key_provider=None, expected_scope={})
+    assert exc.value.code == "publication_runtime_unsupported"

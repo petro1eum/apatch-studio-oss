@@ -18,9 +18,16 @@ tests and proof remain inspectable after the chat session ends.
 Studio is useful without an account, subscription or network connection. When the
 owner chooses to connect it to [TrustChain Cowork](https://trust-chain.ai/), the same
 local workspace can receive signed assignments, require explicit local acceptance,
-bind them to an existing SPEC, run APatch locally and return only authorized,
-content-safe evidence. Source code, diffs, prompts, credentials and private keys stay
-on the user's machine unless the user separately publishes them through Git.
+bind them to an existing SPEC and run APatch locally. Studio 0.1.8 uses Core
+0.8.56 to validate signed reward terms. Check the amount and currency in the
+Inbox before accepting. Local acceptance does not transfer funds.
+
+Result delivery can include agreed files with explicit consent. Check the
+selected files before sharing. Studio verifies their paths, sizes and digests
+against the signed result. Source code, diffs, prompts, credentials and private keys stay
+local by default. Share only agreed deliverables. Check their contents for
+sensitive data before confirming delivery. The signed list can specify up to
+eight files under `deliverables/` with a combined limit of 512 KiB.
 
 ## Install
 
@@ -59,6 +66,24 @@ entitlement service, fleet management, hosted database, cloud source storage or
 remote arbitrary-execution endpoint. Those collaboration capabilities belong to
 TrustChain Cowork and its hosted services. Their absence never disables local work.
 
+## Cowork signing key rotation
+
+Studio supports an optional, separately installed macOS user agent that verifies
+Platform certificates against a pinned root and updates enrolled public keys.
+The agent owns the profiles and keeps the previous public keys for historical
+verification. Studio uses the agent's private status file under
+`~/.local/share/apatch/platform-trust` to check the exact profile path, content
+digest, signer role and verification time before loading a new key. Profiles
+provided in memory and unenrolled files keep their original trust settings.
+
+When a reply arrives with a new signer, Studio can request a check through the
+local marker file and wait up to six seconds. The original signed reply goes
+through the same native verifier. Studio never resends evidence during this
+check. If verification fails, the request remains pending. Changes between
+preview and confirmation require a new preview. A completed request can retain
+its acknowledgement across a verified key addition for the same workspace,
+client and signer. Inbox imports still require local confirmation to run.
+
 ## Documentation
 
 - [Getting started](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/GETTING-STARTED.md)
@@ -79,7 +104,7 @@ MIT. See [LICENSE](https://github.com/petro1eum/apatch-studio-oss/blob/main/LICE
 
 ## Service maintenance 0.1.7 (20 October 2026)
 
-Preserves the installed 0.1.6 result-delivery journal and routes, and adds guarded exact-contract import with an explicitly configured public trust document (`--exact-contract-trust-file`). Import never authorizes execution. Without an enrolled server binding and matching public pins, this channel is unavailable. The existing local service uses APatch 0.8.54; this source branch does not claim PyPI publication or a completed production exact-contract scenario.
+Preserves the installed 0.1.6 result-delivery journal and routes, and adds guarded exact-contract import with an explicitly configured public trust document (`--exact-contract-trust-file`). Import never authorizes execution. Without an enrolled server binding and matching public pins, this channel is unavailable. That release used APatch 0.8.54.
 
 Packaging now rebuilds the Python package from source even if a cached build copy has a newer timestamp, and removes stale modules from that generated package directory. Focused verification: 45 API/security/result-delivery tests and the actual stale-build regression.
 

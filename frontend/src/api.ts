@@ -410,7 +410,7 @@ export const submitExecutionIntentResult = (
       body: JSON.stringify({
         relative_path: relativePath,
         plan,
-        confirmation: "submit:" + plan.plan_hash,
+        confirmation: (plan.result.content_shared ? "submit-files:" : "submit:") + plan.plan_hash,
       }),
     },
   );

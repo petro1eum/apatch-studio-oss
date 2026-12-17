@@ -69,6 +69,85 @@ def test_preview_and_publication_keep_one_selected_physical_key(case):
     assert G._load_local_provider(str(root)).get_public_key() == previous
 
 
+@pytest.mark.parametrize(
+    "when,account_changed", [("after", False), ("after", True), ("before", False)]
+)
+def test_completed_ack_can_cross_only_a_verified_public_key_addition(
+    case, monkeypatch, when, account_changed
+):
+    import hashlib
+    import os
+    from datetime import datetime, timedelta, timezone
+    from apatch import governed_work_delivery as D
+    from apatch_studio import managed_trust as t
+
+    root, gateway, calls, plan, _ = case
+    key = Ed25519PrivateKey.generate().public_key().public_bytes_raw()
+    kid = "ed25519:sha256:" + hashlib.sha256(key).hexdigest()
+    path = D.config_path(str(root))
+    initial = dict(
+        gateway._delivery.load_config(str(root)),
+        schema=D.CONFIG_SCHEMA,
+        service_request_key_id="sha256:" + "2" * 64,
+        binding_authority_keys={"existing": "public"},
+    )
+    path.write_text(json.dumps(initial))
+    gateway._delivery = D
+    plan["connection_generation"] = G.value_hash(initial)
+    plan["plan_hash"] = G.value_hash({k: v for k, v in plan.items() if k != "plan_hash"})
+    home = root / "agent"
+    home.mkdir(mode=0o700)
+    monkeypatch.setattr(t, "_HOME", home)
+
+    def rotate(**kwargs):
+        active = dict(
+            initial,
+            binding_authority_keys={
+                **initial["binding_authority_keys"],
+                kid: G._b64url_encode(key),
+            },
+        )
+        if account_changed:
+            active["client_id"] = "different"
+        path.write_text(json.dumps(active))
+        now = datetime.now(timezone.utc)
+        status = home / "status.json"
+        status.write_text(
+            json.dumps(
+                dict(
+                    checked=now.isoformat(),
+                    expires=(now + timedelta(days=1)).isoformat(),
+                    certificates={t._BINDING: {"key": kid}},
+                    files={
+                        hashlib.sha256(os.fsencode(path)).hexdigest(): hashlib.sha256(
+                            path.read_bytes()
+                        ).hexdigest()
+                    },
+                )
+            )
+        )
+        status.chmod(0o600)
+        return {"delivered": 1}
+
+    monkeypatch.setattr(gateway, "_deliver_selected_evidence", rotate)
+    gateway.preview_evidence(binding_id="tcpsb_" + "6" * 32)
+    if when == "before":
+        rotate()
+
+    def send():
+        return gateway.publish_evidence(plan=plan, confirmation="publish:" + plan["plan_hash"])
+
+    if account_changed or when == "before":
+        with pytest.raises(GovernedWorkGatewayError) as error:
+            send()
+        assert error.value.code == "publication_context_changed"
+        if when == "before":
+            assert calls == ["preview"]
+    else:
+        assert send()["synchronization"]["status"] == "acknowledged"
+        assert calls == ["preview","publish"]
+
+
 def test_scope_is_restored_after_native_publication_refusal(case):
     root, gateway, calls, plan, previous = case
     gateway.preview_evidence(binding_id='tcpsb_'+'6'*32)
