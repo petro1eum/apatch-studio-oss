@@ -1,16 +1,16 @@
 {
   "schema": "apatch.studio.oss-publication.v1",
-  "version": "0.1.8",
-  "source_commit": "a020c6a440b8d3248a744056216294625bb55807",
-  "public_candidate_commit": "a020c6a440b8d3248a744056216294625bb55807",
+  "version": "0.1.9",
+  "source_commit": "d6a2d9098918ad8868cc0e8efca0384f4c3d9e7a",
+  "public_candidate_commit": "d6a2d9098918ad8868cc0e8efca0384f4c3d9e7a",
   "artifacts": [
     {
-      "filename": "apatch_studio-0.1.8-py3-none-any.whl",
-      "sha256": "8d371b0a78bc1b7faab9de6bc93dd8d70ec7c91386f56ac31e8c9e3e8a0cd40a"
+      "filename": "apatch_studio-0.1.9-py3-none-any.whl",
+      "sha256": "aa983a89130233abb9bc3cfdabd499838471a7bfeba11ccfecc9098f1ababa95"
     },
     {
-      "filename": "apatch_studio-0.1.8.tar.gz",
-      "sha256": "3892eef87bf6a08d263c67dfa1f233ecd9c581df17aff5fe11b4e2f550c12522"
+      "filename": "apatch_studio-0.1.9.tar.gz",
+      "sha256": "5655122e921aa7e36a1fd0f4f845108dfd3fbc219cc10ae3d8a341580fc9e6c2"
     }
   ],
   "verification": [
@@ -27,18 +27,18 @@
       "result": "passed. Both distributions passed strict metadata checks."
     },
     {
-      "command": "python -m pytest -q tests/test_managed_trust.py tests/test_selected_delivery_current_runtime.py tests/actionable/test_inbox_workflow.py tests/result_delivery/ tests/test_contracts.py tests/oss_publication/test_candidate_version.py",
-      "result": "passed. 159 tests on Python 3.11 with the paired Core wheel."
+      "command": "python -W 'error:Field name:UserWarning' -m pytest -q --tb=short tests/test_execution_schema_aliases.py tests/test_exact_source_runner_binding.py tests/test_managed_trust.py tests/test_selected_delivery_current_runtime.py tests/actionable/test_inbox_workflow.py tests/result_delivery/ tests/test_contracts.py tests/oss_publication/test_candidate_version.py",
+      "result": "passed. 176 tests on Python 3.11 with the paired Core wheel."
     },
     {
-      "command": "python -m pip check && python -I tools/check_installed_studio.py",
+      "command": "python -m pip check && python -I -Werror::UserWarning tools/check_installed_studio.py",
       "result": "passed. Installed both wheels in a clean environment and verified the native delivery implementation, loopback service, health endpoint, HTML and frontend assets."
     }
   ],
   "staging_core": {
-    "version": "0.8.56",
-    "source_commit": "6d258840ebffc35bc85c9251a888c25d940a68c2",
-    "wheel_sha256": "f2142d3f7d7820b8e5b99300a5e9088fa6daae50666d93d8d678dccd8f63ba48"
+    "version": "0.8.57",
+    "source_commit": "d011ed10f3011d1309cf14a6296365633811a7fa",
+    "wheel_sha256": "bded5483aa0790281e1c8823ec9217ab25e1cfcf12242c0fab6c66e40c365ab8"
   },
-  "note": "These checks use the recorded Core wheel. Verify dependency resolution separately against the public index before publishing Studio."
+  "note": "These checks use the recorded Core wheel. Local candidates only. Public dependency and release checks are separate."
 }
