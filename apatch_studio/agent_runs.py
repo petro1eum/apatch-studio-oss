@@ -1377,8 +1377,12 @@ class AgentRunManager:
                 ).start()
 
             if process.stdin is not None:
-                process.stdin.write(prompt)
-                process.stdin.close()
+                # A cancellation during spawn may already have stopped the child.
+                try:
+                    if not record.cancel_requested:
+                        process.stdin.write(prompt)
+                finally:
+                    process.stdin.close()
             runner_failure: tuple[str, str] | None = None
             if process.stdout is not None:
                 for line in process.stdout:

@@ -2,6 +2,10 @@ import json
 from pathlib import Path
 import sys
 import time
+from threading import Event
+from unittest.mock import Mock
+
+import pytest
 
 from apatch_studio.agent_runs import AgentRunManager, RunnerCatalog, build_governed_prompt
 from apatch_studio.operations import AgentRunRequest
@@ -132,6 +136,38 @@ def test_run_lifecycle_and_cancel(tmp_path):
     manager.cancel(retried["run_id"])
     manager.wait(retried["run_id"], timeout=3)
     manager.close()
+
+
+@pytest.mark.parametrize("cancel_while_spawning", [True, False])
+def test_runner_input_is_closed_even_if_the_child_exits_before_dispatch(tmp_path, cancel_while_spawning):
+    spawning, ready = Event(), Event()
+    process = Mock(stdout=iter(()))
+    process.poll.return_value = process.wait.return_value = 1
+    process.stdin.write.side_effect = BrokenPipeError()
+
+    def spawn(*args, **kwargs):
+        spawning.set()
+        assert ready.wait(5)
+        return process
+
+    manager = make_manager(tmp_path, catalog=PythonCatalog(""), popen=spawn)
+    try:
+        run_id = manager.start(request("requirement"))["run_id"]
+        assert spawning.wait(5)
+        if cancel_while_spawning:
+            manager.cancel(run_id)
+        ready.set()
+        result = manager.wait(run_id, timeout=5)
+        if cancel_while_spawning:
+            process.stdin.write.assert_not_called()
+            assert result["status"] == "cancelled"
+        else:
+            process.stdin.write.assert_called_once()
+            assert result["status"] == "failed"
+        process.stdin.close.assert_called_once()
+    finally:
+        ready.set()
+        manager.close()
 
 
 def test_restart_marks_inflight_interrupted_and_allows_retry(tmp_path):
