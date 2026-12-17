@@ -486,7 +486,11 @@ export function InboxView({
     <header className="oi-page-header"><div><span>Signed requests</span><h1>Inbox</h1><p>{items.filter((item) => item.can_confirm).length} ready</p></div></header>
     <div className="oi-list">{items.map((item) => <article className="oi-list-row oi-request-row" key={item.intent_id}>
       <UserRoundCheck size={18} />
-      <div><strong>{item.objective}</strong><span>{item.acceptance_criteria.length} acceptance checks · expires {new Date(item.expires_at).toLocaleString()}</span></div>
+      <div><strong>{item.objective}</strong>
+        {item.bounty && <span data-testid="studio-reward">
+          {item.bounty.currency === "XTS" ? "Test reward · no cash value" : "Agreed reward"} · {item.bounty.amount} {item.bounty.currency}
+        </span>}
+        <span>{item.acceptance_criteria.length} acceptance checks · expires {new Date(item.expires_at).toLocaleString()}</span></div>
       <span className="oi-badge tone-neutral">{visibleStatus(item)}</span>
       <div className="oi-action-row">
         {item.can_confirm ? <>

@@ -75,10 +75,17 @@ class IntentSignature(BaseModel):
         return value
 
 
+class ExecutionReward(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    amount: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$")
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
 class ExecutionIntentEnvelope(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema: Literal["trustchain.apatch-studio.execution-intent.v1"]
+    schema: Literal["trustchain.apatch-studio.execution-intent.v1", "trustchain.apatch-studio.execution-intent.v2"]
+    bounty: ExecutionReward | None = None
     intent_id: str = Field(pattern=r"^tcapsei_[0-9a-f]{32}$")
     tenant_id: str = Field(
         pattern=(
@@ -143,6 +150,11 @@ class ExecutionIntentEnvelope(BaseModel):
 
     @model_validator(mode="after")
     def validate_window(self) -> Self:
+        if self.schema.endswith(".v2"):
+            if self.bounty is None:
+                raise ValueError("signed reward required")
+        elif "bounty" in self.model_fields_set:
+            raise ValueError("reward requires a v2 envelope")
         issued = _parse_timestamp(self.issued_at)
         expires = _parse_timestamp(self.expires_at)
         duration = (expires - issued).total_seconds()
@@ -431,6 +443,7 @@ class ExecutionIntentManager:
             "work_program_id": envelope.work_program_id,
             "work_program_hash": envelope.work_program_hash,
             "objective": envelope.objective,
+            **({"bounty": envelope.bounty.model_dump()} if envelope.bounty is not None else {}),
             "acceptance_criteria": list(envelope.acceptance_criteria),
             "issued_at": envelope.issued_at,
             "expires_at": envelope.expires_at,
@@ -660,6 +673,8 @@ class ExecutionIntentManager:
                 if _sha256(raw) != record["envelope_hash"]:
                     raise RuntimeError("private envelope hash mismatch")
                 proposal_document, _proposal = _parse_canonical_envelope(raw)
+                if proposal_document.get("bounty") != record.get("bounty"):
+                    raise RuntimeError("reward does not match signed assignment")
                 receipt = self.governed_work_gateway.accept_and_bind(
                     proposal_document,
                     spec_id=confirmation.spec_id or "",
@@ -861,6 +876,7 @@ class ExecutionIntentManager:
             "work_program_id": record["work_program_id"],
             "work_program_hash": record["work_program_hash"],
             "objective": record["objective"],
+            **({"bounty": dict(record["bounty"])} if "bounty" in record else {}),
             "acceptance_criteria": list(record["acceptance_criteria"]),
             "issued_at": record["issued_at"],
             "expires_at": record["expires_at"],

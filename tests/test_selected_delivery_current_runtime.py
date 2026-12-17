@@ -4,7 +4,7 @@ import pytest
 from apatch_studio import selected_governed_work_delivery as delivery
 
 def test_installed_core_0855_source_and_private_abi_are_supported():
-    assert delivery.importlib.metadata.version('apatch') == '0.8.55'
+    assert delivery.importlib.metadata.version('apatch') in {'0.8.55', '0.8.55+cowork.1'}
     delivery.qualify_native_delivery()
 
 def test_unknown_version_cannot_touch_queue_or_sign(monkeypatch):

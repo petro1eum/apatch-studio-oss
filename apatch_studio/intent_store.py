@@ -336,7 +336,14 @@ class IntentStore:
                     "cowork_result_updated_at": None,
                 }
             )
-        if set(candidate) != _RECORD_FIELDS:
+        if "bounty" in candidate:
+            reward = candidate["bounty"]
+            if (not isinstance(reward, dict) or set(reward) != {"amount", "currency"}
+                    or not isinstance(reward["amount"], str) or not isinstance(reward["currency"], str)
+                    or not re.fullmatch(r"(?:0|[1-9][0-9]{0,11})\.[0-9]{2}", reward["amount"])
+                    or not re.fullmatch(r"[A-Z]{3}", reward["currency"])):
+                raise IntentJournalError("invalid reward")
+        if set(candidate) - {"bounty"} != _RECORD_FIELDS:
             raise IntentJournalError("execution-intent record shape is invalid")
         if candidate.get("schema") != INTENT_RECORD_SCHEMA:
             raise IntentJournalError("unsupported execution-intent record schema")

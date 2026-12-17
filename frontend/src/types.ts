@@ -153,6 +153,7 @@ export interface CoworkResultDeliveryReceipt {
 }
 
 export interface ExecutionIntentPreview {
+  bounty?: { amount: string; currency: string };
   schema: "apatch.studio.execution-intent-preview.v1";
   intent_id: string;
   tenant_id: string;

@@ -552,3 +552,36 @@ def test_inbox_is_explicitly_configured_and_local_work_remains_complete():
     assert configured_oss["edition"] == "oss"
     assert configured_oss["features"]["execution_intents"] is True
     assert configured_oss["features"]["local_governed_runs"] is True
+
+
+def test_signed_bounty_survives_private_reload_and_requires_valid_signature(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from apatch_studio.execution_intents import SIGNING_DOMAIN, _canonical_json
+
+    signer = Ed25519PrivateKey.generate()
+    pk = signer.public_key().public_bytes_raw()
+    key_id = "ed25519:sha256:" + hashlib.sha256(pk).hexdigest()
+    def enc(data):
+        return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+    trust_v2 = ExecutionIntentTrust.from_document({
+        "schema": "apatch.studio.execution-intent-trust.v1", "trusted_origins": [TRUSTED_ORIGIN],
+        "keys": [{"key_id": key_id, "public_key": enc(pk)}],
+    })
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    def manager():
+        return ExecutionIntentManager(workspace, run_manager=FakeRuns(), trust=trust_v2,
+                                      state_root=tmp_path / "state",
+                                      clock=lambda: datetime(2026, 8, 31, 12, 2, tzinfo=timezone.utc))
+    doc = json.loads(fixture())
+    doc.pop("signature")
+    doc.update(schema="trustchain.apatch-studio.execution-intent.v2", bounty={"amount":"123.40", "currency":"XTS"})
+    doc["signature"] = {"algorithm":"Ed25519", "key_id":key_id,
+                        "value":enc(signer.sign(SIGNING_DOMAIN + _canonical_json(doc)))}
+    for tampered in [dict(doc, bounty={"amount": "999.00", "currency":"XTS"}), dict(doc, bounty=None),
+                     dict(doc, schema="trustchain.apatch-studio.execution-intent.v1")]:
+        with pytest.raises(ExecutionIntentError):
+            manager().import_raw(_canonical_json(tampered))
+    preview = manager().import_raw(_canonical_json(doc))
+    assert preview["bounty"] == manager().list()[0]["bounty"] == doc["bounty"]
+    assert preview["status"] == "awaiting_local_confirmation"
