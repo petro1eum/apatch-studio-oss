@@ -24,7 +24,10 @@ Inbox before accepting. Local acceptance does not transfer funds.
 
 Result delivery can include agreed files with explicit consent. Check the
 selected files before sharing. Studio verifies their paths, sizes and digests
-against the signed result. Credentials and private signing keys stay local.
+against the signed result. Source code, diffs, prompts, credentials and private keys stay
+local by default. Share only agreed deliverables. Check their contents for
+sensitive data before confirming delivery. The signed list can specify up to
+eight files under `deliverables/` with a combined limit of 512 KiB.
 
 ## Install
 
