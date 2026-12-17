@@ -11,16 +11,19 @@ def test_installed_core_source_and_private_abi_are_supported():
     delivery.qualify_native_delivery()
 
 
-def test_relabelled_sdk_cannot_touch_queue_or_sign(monkeypatch, tmp_path):
-    from apatch.runtime import attestation
+@pytest.mark.parametrize("module_name", ["apatch.runtime.attestation", "apatch.mcp.runtime_probe"])
+def test_relabelled_sdk_cannot_touch_queue_or_sign(monkeypatch, tmp_path, module_name):
+    from importlib import import_module
+
+    module = import_module(module_name)
     original = delivery.importlib.metadata.distribution('apatch')
     monkeypatch.setattr(delivery.importlib.metadata, 'distribution', lambda name: SimpleNamespace(
         version='0.8.57', locate_file=original.locate_file,
     ))
     if original.version == '0.8.57':
-        other = tmp_path / 'attestation.py'
-        other.write_bytes(Path(attestation.__file__).read_bytes())
-        monkeypatch.setattr(attestation, '__file__', str(other))
+        other = tmp_path / Path(module.__file__).name
+        other.write_bytes(Path(module.__file__).read_bytes())
+        monkeypatch.setattr(module, '__file__', str(other))
     with pytest.raises(delivery.SelectedDeliveryError) as exc:
         delivery.dispatch_selected('/nonexistent', entry_id='not-opened', request_hash='not-read',
                                    key_provider=None, expected_scope={})
