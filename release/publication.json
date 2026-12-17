@@ -37,8 +37,8 @@
   ],
   "staging_core": {
     "version": "0.8.57",
-    "source_commit": "d011ed10f3011d1309cf14a6296365633811a7fa",
-    "wheel_sha256": "bded5483aa0790281e1c8823ec9217ab25e1cfcf12242c0fab6c66e40c365ab8"
+    "source_commit": "c7c2fc71091665cd749c27e0d58ab37f8e7a1f29",
+    "wheel_sha256": "339f7f593f915b9398639d20c997c76f7f6747ebfa6934e43fe9727f0d4eeb87"
   },
   "note": "These checks use the recorded Core wheel. Local candidates only. Public dependency and release checks are separate."
 }
