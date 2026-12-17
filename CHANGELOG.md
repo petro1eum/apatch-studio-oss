@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8
+
+- Review signed reward terms in the Inbox before accepting a CoWork assignment.
+- Authorize delivery of agreed files after checking them against the signed result.
+- Refresh rotated signing keys through the enrolled trust profile and verify the original reply.
+- Require APatch Core 0.8.56 for signed reward validation.
+
 ## 0.1.7 (release candidate)
 
 - A connected Inbox run requires both the current signed work-item acceptance

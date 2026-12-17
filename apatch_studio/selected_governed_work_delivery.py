@@ -39,7 +39,7 @@ def qualify_native_delivery():
             '0.8.47': '706bb92b053e2d5cdb06b976d8a0f0e914e757e325a7ea1f4e86560252f803e7',
             '0.8.55': 'da70d52c24bd19ad3a623813c6b3fcf6b9ac4bf23c14c43f49f405b3226dd597',
         }
-        if distribution.version == '0.8.55+cowork.1':
+        if distribution.version in {'0.8.55+cowork.1', '0.8.56'}:
             from apatch import execution_proposal
             pins[execution_proposal] = '36d44aad1d5a60532d7935365b6f8ac59dff55f4cc275789db63ddf202074c76'
             mcp_pins[distribution.version] = mcp_pins['0.8.55']

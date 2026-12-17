@@ -123,6 +123,11 @@ extra package source; publish the exact wheel and sdist identified by R9.
 
 (verify: python3 -m pytest -q tests/oss_publication/test_candidate_version.py)
 
+For 0.1.8 bind the signed execution intent validator, package files and frontend
+to the same public source commit. Preserve both 0.1.7 records and require
+Core 0.8.56. The native delivery path verifies the reward validator's digest
+as well as the existing transport, store and receipt checks.
+
 ## Traceability
 
 | RFP acceptance | SPEC requirement | Status |

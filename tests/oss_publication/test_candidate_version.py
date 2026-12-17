@@ -20,6 +20,7 @@ _REQUIREMENTS = {
     "0.1.5": "SPEC-STUDIO-CONTRACT-INTAKE-1#R5",
     "0.1.6": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
     "0.1.7": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
+    "0.1.8": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
 }
 _PACKAGE_INPUTS = (
     "apatch_studio", "frontend", "MANIFEST.in", "pyproject.toml", "README.md", "LICENSE",
@@ -79,7 +80,8 @@ def _assert_candidate_binding(root: Path) -> None:
     _git(root, "merge-base", "--is-ancestor", commit, "HEAD")
     source_file = candidate["source_file"]
     expected_file = (
-        "apatch_studio/governed_work_gateway.py" if candidate["version"] == "0.1.7"
+        "apatch_studio/execution_intents.py" if candidate["version"] == "0.1.8"
+        else "apatch_studio/governed_work_gateway.py" if candidate["version"] == "0.1.7"
         else "apatch_studio/app.py" if candidate["version"] == "0.1.6"
         else "apatch_studio/contract_intake_workflow.py" if candidate["version"] == "0.1.5"
         else "apatch_studio/read_index.py" if candidate["version"] == "0.1.4"
@@ -116,6 +118,17 @@ def _assert_candidate_binding(root: Path) -> None:
         assert "apatch[mcp]>=0.8.54" in project["dependencies"]
         _git(root, "diff", "--exit-code", commit, "--", *_PACKAGE_INPUTS)
         assert not _git(root, "ls-files", "--others", "--exclude-standard", "--", *_PACKAGE_INPUTS)
+    if candidate["version"] == "0.1.8":
+        assert candidate["previous_published_version"] == "0.1.7"
+        assert "apatch[mcp]>=0.8.56" in project["dependencies"]
+        _git(root, "diff", "--exit-code", commit, "--", *_PACKAGE_INPUTS)
+        assert not _git(root, "ls-files", "--others", "--exclude-standard", "--", *_PACKAGE_INPUTS)
+
+
+def test_017_release_records_remain_byte_exact():
+    base = "1c7d10a6cea7277dff8afc1c730f90ac72c19939"
+    for name in ("candidate.json", "publication.json"):
+        assert (ROOT / "release/history/0.1.7" / name).read_bytes() == _git(ROOT, "show", f"{base}:release/{name}")
 
 
 def test_governed_candidate_version_is_exact_and_advances() -> None:

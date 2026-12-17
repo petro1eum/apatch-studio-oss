@@ -9,6 +9,8 @@ permissions:
 
 jobs:
   qualify:
+    # A release mirrored after a manual PyPI upload has no second upload job.
+    if: ${{ !contains(github.event.release.body, '<!-- pypi-already-published -->') }}
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name }}

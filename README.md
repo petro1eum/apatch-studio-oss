@@ -18,9 +18,13 @@ tests and proof remain inspectable after the chat session ends.
 Studio is useful without an account, subscription or network connection. When the
 owner chooses to connect it to [TrustChain Cowork](https://trust-chain.ai/), the same
 local workspace can receive signed assignments, require explicit local acceptance,
-bind them to an existing SPEC, run APatch locally and return only authorized,
-content-safe evidence. Source code, diffs, prompts, credentials and private keys stay
-on the user's machine unless the user separately publishes them through Git.
+bind them to an existing SPEC and run APatch locally. Studio 0.1.8 uses Core
+0.8.56 to validate signed reward terms. Check the amount and currency in the
+Inbox before accepting. Local acceptance does not transfer funds.
+
+Result delivery can include agreed files with explicit consent. Check the
+selected files before sharing. Studio verifies their paths, sizes and digests
+against the signed result. Credentials and private signing keys stay local.
 
 ## Install
 
@@ -97,7 +101,7 @@ MIT. See [LICENSE](https://github.com/petro1eum/apatch-studio-oss/blob/main/LICE
 
 ## Service maintenance 0.1.7 (20 October 2026)
 
-Preserves the installed 0.1.6 result-delivery journal and routes, and adds guarded exact-contract import with an explicitly configured public trust document (`--exact-contract-trust-file`). Import never authorizes execution. Without an enrolled server binding and matching public pins, this channel is unavailable. The existing local service uses APatch 0.8.54; this source branch does not claim PyPI publication or a completed production exact-contract scenario.
+Preserves the installed 0.1.6 result-delivery journal and routes, and adds guarded exact-contract import with an explicitly configured public trust document (`--exact-contract-trust-file`). Import never authorizes execution. Without an enrolled server binding and matching public pins, this channel is unavailable. That release used APatch 0.8.54.
 
 Packaging now rebuilds the Python package from source even if a cached build copy has a newer timestamp, and removes stale modules from that generated package directory. Focused verification: 45 API/security/result-delivery tests and the actual stale-build regression.
 

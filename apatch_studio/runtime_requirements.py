@@ -13,7 +13,7 @@ except ImportError:  # pragma: no cover - apatch missing entirely
     apatch_version = "not importable"
 
 REQUIREMENTS_SCHEMA = "apatch.studio.runtime-requirements.v1"
-REQUIRED_APATCH_VERSION = "0.8.54"
+REQUIRED_APATCH_VERSION = "0.8.56"
 REQUIRED_FIXES: tuple[tuple[str, str, str, str], ...] = (
     (
         "session_binding",
