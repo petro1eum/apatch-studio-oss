@@ -1,16 +1,16 @@
 {
   "schema": "apatch.studio.oss-publication.v1",
   "version": "0.1.9",
-  "source_commit": "d6a2d9098918ad8868cc0e8efca0384f4c3d9e7a",
-  "public_candidate_commit": "d6a2d9098918ad8868cc0e8efca0384f4c3d9e7a",
+  "source_commit": "d8fbf4af1b5235b53422ec07d3dbeab52b7bc0be",
+  "public_candidate_commit": "d8fbf4af1b5235b53422ec07d3dbeab52b7bc0be",
   "artifacts": [
     {
       "filename": "apatch_studio-0.1.9-py3-none-any.whl",
-      "sha256": "aa983a89130233abb9bc3cfdabd499838471a7bfeba11ccfecc9098f1ababa95"
+      "sha256": "56c75f9d8de019ce58bdab5474d7367a0ab2fd94882ca52cacc8cae5342138e3"
     },
     {
       "filename": "apatch_studio-0.1.9.tar.gz",
-      "sha256": "5655122e921aa7e36a1fd0f4f845108dfd3fbc219cc10ae3d8a341580fc9e6c2"
+      "sha256": "236641e108326ba93587cb428d60f0ff7a5f90edbc0daf2f02e1f36c10cce083"
     }
   ],
   "verification": [
