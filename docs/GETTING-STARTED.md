@@ -1,17 +1,17 @@
 # Getting started with APatch Studio OSS
 
-[По-русски](START-RU.md) · [Studio 0.1.9](https://pypi.org/project/apatch-studio/0.1.9/) · [Core 0.8.57](https://pypi.org/project/apatch/0.8.57/)
+[По-русски](START-RU.md) · [Studio 0.1.10](https://pypi.org/project/apatch-studio/0.1.10/) · [Core 0.8.58](https://pypi.org/project/apatch/0.8.58/)
 
 Studio opens a Git project in a local browser. You review the plan, choose the permitted scope and tests, then inspect the changes and evidence before delivery.
 
 ## Install
 
-Start **inside a trusted local Git repository** with Python 3.11+ on macOS or Linux. The published wheel includes the UI. Studio resolves `apatch[mcp]>=0.8.56` automatically. These commands pin both packages to reproduce the tested setup.
+Start **inside a trusted local Git repository** with Python 3.11+ on macOS or Linux. The published wheel includes the UI. Studio resolves `apatch[mcp]>=0.8.58` automatically. These commands pin both packages to reproduce the tested setup.
 
 ```bash
 python3 -m venv ~/.venvs/apatch-studio
 source ~/.venvs/apatch-studio/bin/activate
-python -m pip install "apatch-studio==0.1.9" "apatch[mcp]==0.8.57"
+python -m pip install "apatch-studio==0.1.10" "apatch[mcp]==0.8.58"
 python -m pip check
 apatch --version
 apatch-studio serve --workspace "$(git rev-parse --show-toplevel)"
@@ -123,7 +123,7 @@ client.
 
 | Symptom | Next check |
 | --- | --- |
-| Wrong Core, import error or a Pydantic warning | In the active environment run `python -m pip show apatch-studio apatch pydantic` and `python -m pip check`. Studio 0.1.9 requires `pydantic>=2.11,<3`. Reproduce in a fresh environment before changing the project. |
+| Wrong Core, import error or a Pydantic warning | In the active environment run `python -m pip show apatch-studio apatch pydantic` and `python -m pip check`. Studio 0.1.10 requires `pydantic>=2.11,<3`. Reproduce in a fresh environment before changing the project. |
 | Agent unavailable | Check that the selected CLI is authenticated and visible to the Studio process. Restart Studio. |
 | Runtime needs attention | Open **Admin → Runtime** and review the reported action. |
 | A plan stops | Inspect the failed step and any partial work before retrying. |

@@ -26,7 +26,7 @@ SHELL = (ROOT / "frontend/src/OutsideInApp.tsx").read_text(encoding="utf-8")
 OUTSIDE_ADMIN = (ROOT / "frontend/src/OutsideInAdmin.tsx").read_text(encoding="utf-8")
 CLI = (ROOT / "apatch_studio/cli.py").read_text(encoding="utf-8")
 VOCABULARY = json.loads((ROOT / "frontend/src/vocabulary.contract.json").read_text(encoding="utf-8"))
-ALL_FIXES = {"bind_runtime_to_active_session", "_bootstrap_authorization", "ExistingSignerBinding"}
+ALL_FIXES = {"store", "bind_runtime_to_active_session", "_bootstrap_authorization", "ExistingSignerBinding"}
 
 
 def _importer(present: set[str]):

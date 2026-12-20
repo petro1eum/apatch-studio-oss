@@ -18,8 +18,9 @@ tests and proof remain inspectable after the chat session ends.
 Studio is useful without an account, subscription or network connection. When the
 owner chooses to connect it to [TrustChain Cowork](https://trust-chain.ai/), the same
 local workspace can receive signed assignments, require explicit local acceptance,
-bind them to an existing SPEC and run APatch locally. Studio 0.1.8 uses Core
-0.8.56 to validate signed reward terms. Check the amount and currency in the
+bind them to an existing SPEC and run APatch locally. Studio 0.1.10 uses Core
+0.8.58 to validate signed reward terms and to save a signed work receipt
+in the bound workspace when a restricted runner cannot write its home folder. Check the amount and currency in the
 Inbox before accepting. Local acceptance does not transfer funds.
 
 Result delivery can include agreed files with explicit consent. Check the

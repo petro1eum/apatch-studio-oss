@@ -128,6 +128,10 @@ to the same public source commit. Preserve both 0.1.7 records and require
 Core 0.8.56. The native delivery path verifies the reward validator's digest
 as well as the existing transport, store and receipt checks.
 
+For 0.1.10 bind the result delivery code to the package and keep both 0.1.9
+records. Require Core 0.8.58 and verify the receipt writer, private store and
+evidence reader against its reviewed wheel before accessing the outbox.
+
 ## Traceability
 
 | RFP acceptance | SPEC requirement | Status |

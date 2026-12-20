@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.1.9 (source candidate)
+## 0.1.10
+
+- Preserve signed work receipts for bound assignments when a local runner cannot write its home directory. Requires APatch 0.8.58.
+- Explain missing and invalid receipts before file sharing. Check the installed receipt and evidence modules before native delivery.
+
+## 0.1.9
 
 - Close runner input reliably if a child exits during startup. Skip dispatch when cancellation already stopped the child.
 - Keep the signed JSON key `schema` and the stored journal format while avoiding conflicts with Pydantic's model methods.

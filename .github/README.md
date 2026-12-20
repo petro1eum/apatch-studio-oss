@@ -2,7 +2,7 @@
 
 **Review the plan before an agent edits your project.** Studio brings the approved scope, tests, local changes and delivery review into a browser on your machine.
 
-[Install 0.1.9](https://pypi.org/project/apatch-studio/0.1.9/) · [Release notes](https://github.com/petro1eum/apatch-studio-oss/releases/tag/v0.1.9) · [Getting started](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/GETTING-STARTED.md) · [По-русски](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/START-RU.md)
+[Install 0.1.10](https://pypi.org/project/apatch-studio/0.1.10/) · [Release notes](https://github.com/petro1eum/apatch-studio-oss/releases/tag/v0.1.10) · [Getting started](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/GETTING-STARTED.md) · [По-русски](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/START-RU.md)
 
 ![Studio Home for a local sample project with verification status, protection mode and the first plan form](./images/studio-home.png)
 
@@ -13,7 +13,7 @@ Use Python 3.11+ and Git. From a local Git repository you trust, run these comma
 ```bash
 python3 -m venv ~/.venvs/apatch-studio
 source ~/.venvs/apatch-studio/bin/activate
-python -m pip install "apatch-studio==0.1.9" "apatch[mcp]==0.8.57"
+python -m pip install "apatch-studio==0.1.10" "apatch[mcp]==0.8.58"
 python -m pip check
 apatch-studio serve --workspace "$(git rev-parse --show-toplevel)"
 ```
@@ -46,4 +46,4 @@ When files are required, inspect the recipient and the exact versions under `del
 - [TrustChain](https://github.com/petro1eum/trust_chain) supplies signing and verification. Reviewers decide whether evidence satisfies the task.
 - Studio serves the UI on loopback. A configured agent can contact its model provider. CoWork handles project roles, customer review and settlement when connected.
 
-[Build from source](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/GETTING-STARTED.md#develop-from-source) · [Release snapshot](https://github.com/petro1eum/apatch-studio-oss/blob/v0.1.9/README.md) · [Security reporting](https://github.com/petro1eum/apatch-studio-oss/security) · [MIT license](https://github.com/petro1eum/apatch-studio-oss/blob/main/LICENSE)
+[Build from source](https://github.com/petro1eum/apatch-studio-oss/blob/main/docs/GETTING-STARTED.md#develop-from-source) · [Release snapshot](https://github.com/petro1eum/apatch-studio-oss/blob/v0.1.10/README.md) · [Security reporting](https://github.com/petro1eum/apatch-studio-oss/security) · [MIT license](https://github.com/petro1eum/apatch-studio-oss/blob/main/LICENSE)

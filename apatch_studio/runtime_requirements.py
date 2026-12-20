@@ -13,8 +13,14 @@ except ImportError:  # pragma: no cover - apatch missing entirely
     apatch_version = "not importable"
 
 REQUIREMENTS_SCHEMA = "apatch.studio.runtime-requirements.v1"
-REQUIRED_APATCH_VERSION = "0.8.56"
+REQUIRED_APATCH_VERSION = "0.8.58"
 REQUIRED_FIXES: tuple[tuple[str, str, str, str], ...] = (
+    (
+        "workspace_receipt",
+        "apatch.workspace_receipts",
+        "store",
+        "Work receipts can be saved when the home folder is read-only",
+    ),
     (
         "session_binding",
         "apatch.spec_executor",
