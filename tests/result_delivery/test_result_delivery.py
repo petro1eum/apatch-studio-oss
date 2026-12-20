@@ -784,6 +784,24 @@ def test_submitted_receipt_is_minimal_durable_and_retry_safe(tmp_path):
     assert len(delivery.submit_calls) == 1
 
 
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        ("missing ContributionEvents for sessions: [private-session]", "contribution_receipt_missing"),
+        ("invalid workspace contribution receipt", "contribution_receipt_invalid"),
+    ],
+)
+def test_receipt_problem_stops_before_publication_without_disclosing_session(tmp_path, error, code):
+    (tmp_path / "result.txt").write_text("private output")
+    api = ExistingEvidenceApi(error=error)
+    with pytest.raises(ResultDeliveryError, match="Nothing was sent") as caught:
+        delivery(tmp_path, api).preview(assignment(), relative_path="result.txt")
+    assert caught.value.code == code
+    assert "private-session" not in str(caught.value)
+    assert "private output" not in str(caught.value)
+    assert [call[0] for call in api.calls] == ["build"]
+
+
 def test_preview_is_local_bounded_and_uses_exact_source_binding(tmp_path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()

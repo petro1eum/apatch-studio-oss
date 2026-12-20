@@ -9,7 +9,7 @@ Studio открывает локальный Git-проект в браузер�
 ```bash
 python3 -m venv ~/.venvs/apatch-studio
 source ~/.venvs/apatch-studio/bin/activate
-python -m pip install "apatch-studio==0.1.9" "apatch[mcp]==0.8.57"
+python -m pip install "apatch-studio==0.1.10" "apatch[mcp]==0.8.58"
 python -m pip check
 apatch-studio serve --workspace "$(git rev-parse --show-toplevel)"
 ```

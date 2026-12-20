@@ -7,7 +7,7 @@ from apatch_studio import selected_governed_work_delivery as delivery
 def test_installed_core_source_and_private_abi_are_supported():
     from apatch import __version__
     assert delivery.importlib.metadata.version('apatch') == __version__
-    assert __version__ in {'0.8.56', '0.8.57'}
+    assert __version__ == '0.8.58'
     delivery.qualify_native_delivery()
 
 
@@ -20,7 +20,7 @@ def test_relabelled_sdk_cannot_touch_queue_or_sign(monkeypatch, tmp_path, module
     monkeypatch.setattr(delivery.importlib.metadata, 'distribution', lambda name: SimpleNamespace(
         version='0.8.57', locate_file=original.locate_file,
     ))
-    if original.version == '0.8.57':
+    if original.version in {'0.8.57', '0.8.58'}:
         other = tmp_path / Path(module.__file__).name
         other.write_bytes(Path(module.__file__).read_bytes())
         monkeypatch.setattr(module, '__file__', str(other))
@@ -32,7 +32,7 @@ def test_relabelled_sdk_cannot_touch_queue_or_sign(monkeypatch, tmp_path, module
 
 def test_unknown_version_cannot_touch_queue_or_sign(monkeypatch):
     original=delivery.importlib.metadata.distribution('apatch')
-    monkeypatch.setattr(delivery.importlib.metadata,'distribution',lambda name:SimpleNamespace(version='0.8.58',locate_file=original.locate_file))
+    monkeypatch.setattr(delivery.importlib.metadata,'distribution',lambda name:SimpleNamespace(version='0.8.59',locate_file=original.locate_file))
     with pytest.raises(delivery.SelectedDeliveryError) as exc:
         delivery.dispatch_selected('/nonexistent',entry_id='not-opened',request_hash='not-read',key_provider=None,expected_scope={})
     assert exc.value.code=='publication_runtime_unsupported'
@@ -61,3 +61,19 @@ def test_changed_reward_validator_cannot_reach_queue_or_sign(monkeypatch, tmp_pa
         delivery.dispatch_selected("/nonexistent", entry_id="not-opened", request_hash="not-read",
                                    key_provider=None, expected_scope={})
     assert exc.value.code == "publication_runtime_unsupported"
+
+
+@pytest.mark.parametrize("module_name", [
+    "apatch.governed_work", "apatch.contribution", "apatch.workspace_receipts",
+    "apatch.runtime.attestation", "apatch.mcp.runtime_probe",
+])
+def test_delivery_refuses_changed_receipt_runtime_before_access(monkeypatch, module_name):
+    from importlib import import_module
+
+    target = Path(import_module(module_name).__file__)
+    read_bytes = Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda path: b"changed" if path == target else read_bytes(path))
+    with pytest.raises(delivery.SelectedDeliveryError) as error:
+        delivery.dispatch_selected("/nonexistent", entry_id="not-opened", request_hash="not-read",
+                                   key_provider=None, expected_scope={})
+    assert error.value.code == "publication_runtime_unsupported"

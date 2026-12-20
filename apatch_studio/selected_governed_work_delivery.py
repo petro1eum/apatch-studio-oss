@@ -39,7 +39,12 @@ def qualify_native_delivery():
             '0.8.47': '706bb92b053e2d5cdb06b976d8a0f0e914e757e325a7ea1f4e86560252f803e7',
             '0.8.55': 'da70d52c24bd19ad3a623813c6b3fcf6b9ac4bf23c14c43f49f405b3226dd597',
         }
-        if distribution.version == '0.8.57':
+        if distribution.version == '0.8.58':
+            from apatch import contribution, workspace_receipts
+            pins[G] = '588292cdbe83a16f7f1590ba69b5b75a477207a91783e3dc96a5d08b10cc35b2'
+            pins[contribution] = '51b6cdf49aed0e90fbbc2c64f57cc73721749efdf091ba913a63b0cf8ead44eb'
+            pins[workspace_receipts] = '8d31fcfaacf39220316124e75d5a900a363f014eebf00a00291ecc5f91c85848'
+        if distribution.version in {'0.8.57', '0.8.58'}:
             # Bind both changes from 0.8.56 before accessing the outbox or a signing key.
             from apatch.mcp import runtime_probe
             from apatch.runtime import attestation
@@ -51,7 +56,7 @@ def qualify_native_delivery():
                 if (path.is_symlink() or path.resolve() != origin / relative
                         or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
                     raise ValueError('unsupported SDK source')
-        if distribution.version in {'0.8.55+cowork.1', '0.8.56', '0.8.57'}:
+        if distribution.version in {'0.8.55+cowork.1', '0.8.56', '0.8.57', '0.8.58'}:
             from apatch import execution_proposal
             pins[execution_proposal] = '36d44aad1d5a60532d7935365b6f8ac59dff55f4cc275789db63ddf202074c76'
             mcp_pins[distribution.version] = mcp_pins['0.8.55']

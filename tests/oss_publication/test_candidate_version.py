@@ -22,6 +22,7 @@ _REQUIREMENTS = {
     "0.1.7": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
     "0.1.8": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
     "0.1.9": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
+    "0.1.10": "SPEC-STUDIO-OSS-PUBLICATION-1#R10",
 }
 _PACKAGE_INPUTS = (
     "apatch_studio", "frontend", "MANIFEST.in", "pyproject.toml", "README.md", "LICENSE",
@@ -127,6 +128,20 @@ def _assert_candidate_binding(root: Path) -> None:
         assert "apatch[mcp]>=0.8.56" in project["dependencies"]
         _git(root, "diff", "--exit-code", commit, "--", *_PACKAGE_INPUTS)
         assert not _git(root, "ls-files", "--others", "--exclude-standard", "--", *_PACKAGE_INPUTS)
+
+
+    if candidate["version"] == "0.1.10":
+        assert candidate["previous_published_version"] == "0.1.9"
+        assert "apatch[mcp]>=0.8.58" in project["dependencies"]
+        assert "pydantic>=2.11,<3" in project["dependencies"]
+        _git(root, "diff", "--exit-code", commit, "--", *_PACKAGE_INPUTS)
+        assert not _git(root, "ls-files", "--others", "--exclude-standard", "--", *_PACKAGE_INPUTS)
+
+
+def test_019_release_records_remain_byte_exact():
+    base = "f5b4672e052ae68f6b70aac6326cc10a4dae39ba"
+    for name in ("candidate.json", "publication.json"):
+        assert (ROOT / "release/history/0.1.9" / name).read_bytes() == _git(ROOT, "show", f"{base}:release/{name}")
 
 
 def test_018_release_records_remain_byte_exact():

@@ -18,7 +18,7 @@ def test_product_boundary():
 
     assert project["license"] == "MIT"
     assert project["description"] == "Local contract-driven workspace for governing AI-agent work with APatch and TrustChain Cowork"
-    assert "apatch[mcp]>=0.8.56" in project["dependencies"]
+    assert "apatch[mcp]>=0.8.58" in project["dependencies"]
     assert "apatch studio oss" in readme
     assert "organization control plane" in readme
     assert "trustchain cowork" in readme
