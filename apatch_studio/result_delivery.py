@@ -425,6 +425,21 @@ class CoworkResultDelivery:
                 "the completed session lacks the assignment's source-bound attestation; new governed work is required",
                 code="source_bound_attestation_missing",
             )
+        if (built.get("error_type") == "GOVERNED_WORK_INVALID"
+                and build_error.startswith("missing ContributionEvents for sessions:")):
+            raise ResultDeliveryError(
+                "The signed work receipt is missing. Nothing was sent. "
+                "Check receipt storage for this workspace and retry the file review. "
+                "Do not repeat the assignment.",
+                code="contribution_receipt_missing",
+            )
+        if (built.get("error_type") == "GOVERNED_WORK_INVALID"
+                and build_error.startswith("invalid workspace contribution receipt")):
+            raise ResultDeliveryError(
+                "The signed work receipt could not be verified. Nothing was sent. "
+                "Restore the original receipt for this workspace before reviewing the files.",
+                code="contribution_receipt_invalid",
+            )
         if build_error and not reused_persisted_evidence:
             raise ResultDeliveryError("local APatch evidence could not be prepared")
         evidence_bundle_id: str | None = None
