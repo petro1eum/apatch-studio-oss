@@ -83,11 +83,11 @@ def test_requirement_copy_uses_product_language_only() -> None:
 def test_serve_prints_the_runtime_banner_and_the_mismatch() -> None:
     report = probe_runtime_requirements(version="0.8.45", importer=_importer({"bind_runtime_to_active_session"}))
     lines = runtime_banner_lines(report)
-    assert lines[0] == "APatch runtime: 0.8.45 · required fixes: 1/3"
-    assert lines[1].startswith("WARNING: APatch 0.8.45 lacks 2 required fixes")
+    assert lines[0] == "APatch runtime: 0.8.45 · required fixes: 1/4"
+    assert lines[1].startswith("WARNING: APatch 0.8.45 lacks 3 required fixes")
     assert "runtime_banner_lines(probe_runtime_requirements())" in CLI
     ok_lines = runtime_banner_lines(probe_runtime_requirements(version="0.8.45", importer=_importer(ALL_FIXES)))
-    assert ok_lines == ["APatch runtime: 0.8.45 · required fixes: 3/3"]
+    assert ok_lines == ["APatch runtime: 0.8.45 · required fixes: 4/4"]
 
 
 def test_report_floor_matches_the_install_requirement() -> None:
@@ -141,3 +141,9 @@ def test_admin_and_runtime_card_surface_the_requirement_state() -> None:
     assert "<dt>Required fixes</dt>" in OUTSIDE_ADMIN
     assert "data.runtime.requirements.headline" in OUTSIDE_ADMIN
     assert "data.runtime.requirements.next_step" in OUTSIDE_ADMIN
+
+
+def test_receipt_store_is_required_even_if_version_is_current() -> None:
+    report = probe_runtime_requirements(version=REQUIRED_APATCH_VERSION, importer=_importer(ALL_FIXES - {"store"}))
+    assert report["version_ok"] and not report["ok"]
+    assert report["missing"] == ["Work receipts can be saved when the home folder is read-only"]
