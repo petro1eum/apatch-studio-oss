@@ -47,7 +47,7 @@ def test_release_evidence_is_complete_and_immutable() -> None:
         assert not re.search(rf'[:\s\"/]({placeholder})(?:[\s\"/,}}]|$)', serialized)
 
     candidate = str(evidence["public_candidate_commit"])
-    if version in {"0.1.7", "0.1.8", "0.1.9"}:
+    if version in {"0.1.7", "0.1.8", "0.1.9", "0.1.10"}:
         source = json.loads((ROOT / "release/candidate.json").read_text())["source_commit"]
         assert candidate == evidence["source_commit"] == source
     assert _git("cat-file", "-e", f"{candidate}^{{commit}}").returncode == 0
